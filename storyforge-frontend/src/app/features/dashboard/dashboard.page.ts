@@ -14,6 +14,7 @@ import { Router, RouterLink } from '@angular/router';
 import { StoryforgeApi, errorMessage } from '../../core/api/storyforge-api.service';
 import { CLONE_MODES, CloneMode, labelOf } from '../../core/models/community';
 import { PIPELINE_STAGES, Project, stageIndex, stageLabel } from '../../core/models/models';
+import { StoryTrailer } from '../auth/story-trailer.component';
 import { ProjectCreateDialog } from '../projects/project-create.dialog';
 
 type Filter = 'ALL' | 'ACTIVE' | 'COMPLETED' | 'PUBLISHED' | 'CLONED';
@@ -37,6 +38,7 @@ type Sort = 'recent' | 'title' | 'progress';
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
+    StoryTrailer,
   ],
   template: `
     <div class="sf-page">
@@ -51,6 +53,15 @@ type Sort = 'recent' | 'title' | 'progress';
           새 프로젝트
         </button>
       </header>
+
+      <section class="trailer" aria-label="소개 트레일러">
+        @if (showTrailer()) {
+          <sf-story-trailer />
+          <button type="button" class="fold" (click)="setTrailer(false)">트레일러 접기</button>
+        } @else {
+          <button type="button" class="fold" (click)="setTrailer(true)">트레일러 보기</button>
+        }
+      </section>
 
       @if (loading()) {
         <mat-progress-bar mode="indeterminate" />
@@ -153,6 +164,15 @@ type Sort = 'recent' | 'title' | 'progress';
     </div>
   `,
   styles: `
+    .trailer { margin-bottom: 16px; }
+    .fold {
+      margin-top: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--sf-text-muted);
+      font: inherit;
+      cursor: pointer;
+    }
     .head {
       margin-bottom: 20px;
       padding: 22px 22px 18px;
@@ -319,6 +339,7 @@ export class DashboardPage {
   protected readonly filter = signal<Filter>('ALL');
   protected readonly query = signal('');
   protected readonly sort = signal<Sort>('recent');
+  protected readonly showTrailer = signal(this.readTrailer());
 
   protected readonly counts = computed(() => {
     const list = this.projects();
@@ -415,6 +436,15 @@ export class DashboardPage {
     return (40 * stageIndex(p.status)) / (PIPELINE_STAGES.length - 3);
   }
 
+  protected setTrailer(open: boolean): void {
+    this.showTrailer.set(open);
+    try {
+      localStorage.setItem('storyforge.trailer', open ? 'open' : 'closed');
+    } catch {
+      /* 저장소를 쓸 수 없으면 이번 화면에서만 유지합니다. */
+    }
+  }
+
   protected openCreate(): void {
     this.dialog
       .open(ProjectCreateDialog, { width: '480px' })
@@ -426,6 +456,14 @@ export class DashboardPage {
           error: (e) => this.snack.open(errorMessage(e), '닫기', { duration: 4000 }),
         });
       });
+  }
+
+  private readTrailer(): boolean {
+    try {
+      return localStorage.getItem('storyforge.trailer') !== 'closed';
+    } catch {
+      return true;
+    }
   }
 
   private load(): void {
