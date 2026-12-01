@@ -48,10 +48,11 @@ public final class AiDtos {
         }
     }
 
-    /** 컨텍스트 패키지 (기획서 §6.3, §7.2): Bible + Outline + 이전 챕터 요약 + 캐릭터 상태 */
+    /** 컨텍스트 패키지 (기획서 §6.3, §7.2): Bible + Outline + 이전 챕터 요약 + 열린 복선·관련 설정 */
     public record ChapterContext(ProjectInfo project, BibleInfo bible, int chapterNumber,
                                  OutlineChapter outlineChapter, List<PreviousChapter> previousChapters,
-                                 List<OutlineChapter> storyOutline) {
+                                 List<OutlineChapter> storyOutline, List<String> openThreads,
+                                 List<String> activeNames, List<String> relatedSettings) {
     }
 
     public record ContinuityResult(List<ContinuityIssue> issues, int score) {
@@ -94,6 +95,12 @@ public final class AiDtos {
 
     /** 스트림 마지막 "done" 이벤트 본문 */
     public record ChapterGenerateResult(String title, String content, String summary, ContinuityResult report) {
+    }
+
+    public record SpanReviseRequest(String content, String evidence, String suggestion) {
+    }
+
+    public record SpanReviseResponse(String replacement) {
     }
 
     public record CompletionRequest(String before, String after, String tone) {

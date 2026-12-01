@@ -10,6 +10,7 @@
 {% if p.ending_excerpt %}마지막 장면: {{ p.ending_excerpt }}{% endif %}
 {% endfor %}
 </previous_chapters>
+{% include "_story_memory.j2" %}
 {% if pioneering|default([]) %}
 <story_opening>
 직전 장면 다음을 아래 갈래 중 하나의 인과로 엽니다. 새 인물·장소·과거는 만들지 않습니다.

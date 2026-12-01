@@ -52,6 +52,8 @@ class PipelineIntegrationTest extends IntegrationTestBase {
         assertThat(context.get("bible").get("characters").get(0).get("name").asString()).isEqualTo("한서윤");
         assertThat(context.get("outlineChapter").get("title").asString()).isEqualTo("2장");
         assertThat(context.get("previousChapters").get(0).get("summary").asString()).isEqualTo("요약");
+        assertThat(context.get("openThreads").get(0).asString()).isEqualTo("1장: 복선");
+        assertThat(context.get("activeNames")).isEmpty();
     }
 
     @Test

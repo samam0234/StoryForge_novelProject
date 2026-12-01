@@ -2,6 +2,7 @@ package com.storyforge.controller;
 
 import com.storyforge.domain.chapter.ChapterDtos.ChapterResponse;
 import com.storyforge.domain.chapter.ChapterDtos.ChapterVersionResponse;
+import com.storyforge.domain.chapter.ChapterDtos.ReviseSpanRequest;
 import com.storyforge.domain.chapter.ChapterDtos.UpdateChapterRequest;
 import com.storyforge.service.chapter.ChapterService;
 import com.storyforge.service.orchestration.PipelineOrchestrator;
@@ -54,5 +55,11 @@ public class ChapterController {
     @PutMapping("/chapters/{chapterId}/confirm")
     public ChapterResponse confirm(@PathVariable Long chapterId) {
         return orchestrator.confirmChapter(chapterId);
+    }
+
+    /** 인용된 구간만 수정 제안으로 바꿉니다. 검토 상태를 유지하고 승인하지 않습니다. */
+    @PostMapping("/chapters/{chapterId}/revise")
+    public ChapterResponse revise(@PathVariable Long chapterId, @RequestBody ReviseSpanRequest request) {
+        return orchestrator.reviseSpan(chapterId, request.evidence(), request.suggestion());
     }
 }

@@ -9,7 +9,10 @@ from fastapi.responses import StreamingResponse
 from app.core.llm import LLMError
 from app.api.dependencies import get_tasks
 from app.services.orchestration import AiTaskOrchestrator
-from app.models.schemas import ChapterContext, ChapterReviewRequest, ChapterReviewResult, CompleteRequest, CompleteResponse
+from app.models.schemas import (
+    ChapterContext, ChapterReviewRequest, ChapterReviewResult, CompleteRequest, CompleteResponse,
+    SpanReviseRequest, SpanReviseResponse,
+)
 from app.models.orchestration import Done, Token
 
 router = APIRouter()
@@ -31,6 +34,16 @@ async def complete(request: CompleteRequest, tasks: AiTaskOrchestrator = Depends
 @router.post("/review", response_model=ChapterReviewResult, response_model_by_alias=True)
 async def review(request: ChapterReviewRequest, tasks: AiTaskOrchestrator = Depends(get_tasks)) -> ChapterReviewResult:
     return await tasks.review_chapter(request)
+
+
+@router.post("/revise", response_model=SpanReviseResponse, response_model_by_alias=True)
+async def revise(request: SpanReviseRequest, tasks: AiTaskOrchestrator = Depends(get_tasks)) -> SpanReviseResponse:
+    try:
+        replacement = await tasks.revise_span(request)
+    except LLMError as exc:
+        log.warning("span revision rejected: %s", exc)
+        raise
+    return SpanReviseResponse(replacement=replacement)
 
 
 @router.post("/chapter")

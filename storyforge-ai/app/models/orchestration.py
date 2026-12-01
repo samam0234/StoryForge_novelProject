@@ -25,4 +25,7 @@ def chapter_prompt_context(context: ChapterContext) -> dict[str, object]:
         "outline": context.outline_chapter,
         "story_outline": context.story_outline,
         "pioneering": pioneering_lines(context),
+        "open_threads": context.open_threads,
+        "active_names": context.active_names,
+        "related_settings": context.related_settings,
     }
