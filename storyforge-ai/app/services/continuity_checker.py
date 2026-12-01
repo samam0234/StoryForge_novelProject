@@ -89,6 +89,7 @@ def _repetition_issues(ctx: ChapterContext, content: str) -> list[ContinuityIssu
                 type="plot_thread",
                 description=f"같은 문장 시작이 {repeated[0]!r} 형태로 반복되어 장면이 진행되지 않습니다.",
                 severity="medium",
+                evidence=repeated[0],
             )
         )
     return found
@@ -104,6 +105,7 @@ def _bridge_issues(ctx: ChapterContext, content: str) -> list[ContinuityIssue]:
     facts = carry_facts(ending, [c.name for c in ctx.bible.characters])
     missing = [fact for fact in facts if fact not in content[:500]]
     detail = f" 이어야 할 사실: {', '.join(missing[:3])}." if missing else ""
+    opening = content.strip()[:180]
     return [
         ContinuityIssue(
             type="plot_thread",
@@ -111,6 +113,7 @@ def _bridge_issues(ctx: ChapterContext, content: str) -> list[ContinuityIssue]:
             + detail
             + " 직전 행동의 다음 선택으로 잇는지 확인하세요.",
             severity="medium",
+            evidence=opening or None,
         )
     ]
 

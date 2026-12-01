@@ -68,6 +68,14 @@ describe('RichTextEditorComponent', () => {
     fixture.destroy();
   });
 
+  it('인용문을 찾아 표시하고 없는 문장은 거절한다', async () => {
+    const fixture = await render('그는 아침에 떠났다.\n\n그리고 문을 닫았다.');
+    expect(fixture.componentInstance.reveal('아침에 떠났다')).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.sf-quote-mark')?.textContent).toContain('아침에 떠났다');
+    expect(fixture.componentInstance.reveal('없는 문장입니다')).toBe(false);
+    fixture.destroy();
+  });
+
   it('읽기 전용이면 툴바를 숨기고 편집할 수 없다', async () => {
     const fixture = await render('내용', false);
     const el = fixture.nativeElement as HTMLElement;

@@ -1,0 +1,20 @@
+{% if active_names|default([]) %}
+<active_names>
+최근 장에 나온 인물: {{ active_names | join(", ") }}
+이 인물의 이미 드러난 선택과 관계를 이어 갑니다. 새 과거를 만들지 않습니다.
+</active_names>
+{% endif %}
+{% if open_threads|default([]) %}
+<open_threads>
+아직 닫히지 않은 복선입니다. 이번 장 Outline에 적힌 것만 한 걸음 진행하고, 나머지는 새 사건으로 만들지 않습니다.
+{% for item in open_threads %}- {{ item }}
+{% endfor %}
+</open_threads>
+{% endif %}
+{% if related_settings|default([]) %}
+<related_settings>
+이번 장과 단어가 겹치는 기존 설정입니다. 장면에 필요한 것만 반영합니다.
+{% for item in related_settings %}- {{ item }}
+{% endfor %}
+</related_settings>
+{% endif %}

@@ -14,9 +14,37 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Editor } from '@tiptap/core';
+import { Editor, Extension } from '@tiptap/core';
 import { Markdown } from '@tiptap/markdown';
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import type { Node as ProseNode } from '@tiptap/pm/model';
 import StarterKit from '@tiptap/starter-kit';
+
+const quoteMarkKey = new PluginKey<DecorationSet>('sfQuoteMark');
+
+const quoteMark = Extension.create({
+  name: 'quoteMark',
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: quoteMarkKey,
+        state: {
+          init: () => DecorationSet.empty,
+          apply(tr, old) {
+            const next = tr.getMeta(quoteMarkKey) as DecorationSet | undefined;
+            return next ?? old.map(tr.mapping, tr.doc);
+          },
+        },
+        props: {
+          decorations(state) {
+            return quoteMarkKey.getState(state);
+          },
+        },
+      }),
+    ];
+  },
+});
 
 interface ToolbarItem {
   icon: string;
@@ -99,6 +127,10 @@ interface ToolbarItem {
       border-left: 3px solid var(--sf-border);
       color: var(--sf-text-muted);
     }
+    .sf-quote-mark {
+      background: color-mix(in srgb, var(--sf-accent) 55%, transparent);
+      border-radius: 2px;
+    }
   `,
 })
 export class RichTextEditorComponent {
@@ -161,11 +193,29 @@ export class RichTextEditorComponent {
     if (this.editor) item.run(this.editor);
   }
 
+  /** 검증 리포트의 인용문을 본문에서 찾아 표시하고 그 위치로 이동합니다. */
+  reveal(quote: string): boolean {
+    const editor = this.editor;
+    const needle = quote.trim();
+    if (!editor || needle.length < 2) return false;
+    const found = locate(editor.state.doc, needle) ?? locate(editor.state.doc, longestLine(needle));
+    if (!found) return false;
+    const deco = DecorationSet.create(editor.state.doc, found.marks);
+    editor.view.dispatch(
+      editor.state.tr
+        .setMeta(quoteMarkKey, deco)
+        .setSelection(TextSelection.create(editor.state.doc, found.from, found.to))
+        .scrollIntoView(),
+    );
+    editor.view.focus();
+    return true;
+  }
+
   private create(): void {
     this.lastMarkdown = this.value();
     this.editor = new Editor({
       element: this.host().nativeElement,
-      extensions: [StarterKit, Markdown],
+      extensions: [StarterKit, Markdown, quoteMark],
       content: this.lastMarkdown,
       contentType: 'markdown',
       editable: this.editable(),
@@ -176,4 +226,42 @@ export class RichTextEditorComponent {
       onTransaction: () => this.revision.update((r) => r + 1),
     });
   }
+}
+
+function longestLine(quote: string): string {
+  return quote
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter((line) => line.length >= 8)
+    .sort((a, b) => b.length - a.length)[0] ?? '';
+}
+
+function locate(doc: ProseNode, quote: string): { from: number; to: number; marks: Decoration[] } | null {
+  if (!quote) return null;
+  let cursor = 0;
+  const slices: { start: number; from: number; text: string }[] = [];
+  doc.descendants((node, pos) => {
+    if (!node.isText || !node.text) return;
+    slices.push({ start: cursor, from: pos, text: node.text });
+    cursor += node.text.length;
+  });
+  const at = slices.map((slice) => slice.text).join('').indexOf(quote);
+  if (at < 0) return null;
+  const end = at + quote.length;
+  const marks: Decoration[] = [];
+  let from = 0;
+  let to = 0;
+  let seen = false;
+  for (const slice of slices) {
+    const overlapFrom = Math.max(slice.start, at);
+    const overlapTo = Math.min(slice.start + slice.text.length, end);
+    if (overlapFrom >= overlapTo) continue;
+    const start = slice.from + (overlapFrom - slice.start);
+    const stop = slice.from + (overlapTo - slice.start);
+    if (!seen) from = start;
+    seen = true;
+    to = stop;
+    marks.push(Decoration.inline(start, stop, { class: 'sf-quote-mark' }));
+  }
+  return seen ? { from, to, marks } : null;
 }

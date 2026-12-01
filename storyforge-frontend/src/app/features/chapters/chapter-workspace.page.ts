@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -112,9 +112,9 @@ import { LlmNoticeComponent } from '../guide/llm-notice.component';
                 <mat-label>제목</mat-label>
                 <input matInput [(ngModel)]="editTitle" (ngModelChange)="dirty.set(true)" />
               </mat-form-field>
-              <sf-rich-text-editor [value]="editContent" (valueChange)="onContentChange($event)" />
+              <sf-rich-text-editor #manuscript [value]="editContent" (valueChange)="onContentChange($event)" />
             } @else {
-              <sf-rich-text-editor [value]="c.content ?? ''" [editable]="false" />
+              <sf-rich-text-editor #manuscript [value]="c.content ?? ''" [editable]="false" />
             }
           } @else {
             <div class="sf-empty">
@@ -195,12 +195,16 @@ import { LlmNoticeComponent } from '../guide/llm-notice.component';
                   <p>{{ i.description }}</p>
                   @if (i.evidence) {
                     <blockquote>{{ i.evidence }}</blockquote>
+                    <button mat-button type="button" (click)="showEvidence(i.evidence)">본문에서 보기</button>
                   }
                   @if (i.reference) {
                     <p><strong>비교 근거</strong> {{ i.reference }}</p>
                   }
                   @if (i.suggestion) {
                     <p><strong>수정 제안</strong> {{ i.suggestion }}</p>
+                  }
+                  @if (i.evidence && i.suggestion && editable()) {
+                    <button mat-button type="button" (click)="reviseSpan(i.evidence, i.suggestion)" [disabled]="busy()">이 구간만 수정</button>
                   }
                 </li>
               }
@@ -448,6 +452,9 @@ export class ChapterWorkspacePage {
   protected editTitle = '';
   protected editContent = '';
   private streamSub?: Subscription;
+  private readonly manuscript = viewChild<RichTextEditorComponent>('manuscript');
+  private heldDraft: { title: string; content: string } | null = null;
+  private generationKept = false;
 
   protected readonly nextNumber = computed(() => this.ctx.statusInfo()?.nextChapterNumber ?? null);
   protected readonly current = computed(() => this.chapters().find((c) => c.number === this.selected()) ?? null);
@@ -528,8 +535,10 @@ export class ChapterWorkspacePage {
     const id = this.ctx.projectId();
     const n = this.selected();
     if (id == null) return;
-    if (this.current() && !confirm('현재 초안을 버리고 다시 생성할까요?')) return;
+    if (this.current() && !confirm('현재 초안을 버리고 다시 생성할까요? 생성이 끝나면 이전 초안은 이력에 남고, 실패하면 편집 중인 초안을 되돌립니다.')) return;
 
+    this.heldDraft = { title: this.editTitle, content: this.editContent };
+    this.generationKept = false;
     this.streaming.set(true);
     this.streamText.set('');
     this.streamSub = this.stream.generate(id, n).subscribe({
@@ -537,14 +546,20 @@ export class ChapterWorkspacePage {
         if (ev.type === 'token') {
           this.streamText.update((t) => t + ev.text);
         } else if (ev.type === 'done') {
+          this.generationKept = true;
+          this.heldDraft = null;
           this.chapters.update((l) => [...l.filter((c) => c.number !== ev.chapter.number), ev.chapter]);
           this.resetEdit();
         } else {
           this.toast(ev.message);
+          this.restoreDraft();
         }
       },
       complete: () => this.endStream(),
-      error: () => this.endStream(),
+      error: () => {
+        this.restoreDraft();
+        this.endStream();
+      },
     });
     // 상태가 CHAPTER_GENERATING으로 바뀐 것을 반영
     setTimeout(() => this.ctx.refresh(), 300);
@@ -552,7 +567,36 @@ export class ChapterWorkspacePage {
 
   protected stop(): void {
     this.streamSub?.unsubscribe();
+    this.restoreDraft();
     this.endStream();
+  }
+
+  protected showEvidence(quote: string): void {
+    if (!this.manuscript()?.reveal(quote)) {
+      this.snack.open('본문에서 그 문장을 찾지 못했습니다.', undefined, { duration: 3000 });
+    }
+  }
+
+  protected reviseSpan(evidence: string, suggestion: string): void {
+    const chapter = this.current();
+    if (!chapter || this.busy()) return;
+    if (this.dirty()) {
+      this.snack.open('저장하지 않은 수정이 있습니다. 저장한 뒤 구간을 수정하세요.', undefined, { duration: 4000 });
+      return;
+    }
+    if (!confirm('이 인용 구간만 제안대로 바꿉니다. 승인은 직접 해야 합니다.')) return;
+    this.busy.set(true);
+    this.api.reviseSpan(chapter.id, { evidence, suggestion }).subscribe({
+      next: (updated) => {
+        this.busy.set(false);
+        this.replace(updated);
+        this.snack.open('해당 구간만 바꿔 두었습니다. 검토 후 승인하세요.', undefined, { duration: 3000 });
+      },
+      error: (e) => {
+        this.busy.set(false);
+        this.toast(e);
+      },
+    });
   }
 
   /** 생성·수정 이력 비교 (기획서 §6.4). 불러오면 편집기에 채우기만 하고 저장은 사용자가 합니다. */
@@ -632,6 +676,17 @@ export class ChapterWorkspacePage {
     this.streaming.set(false);
     this.streamSub = undefined;
     this.ctx.refresh();
+  }
+
+  private restoreDraft(): void {
+    const held = this.heldDraft;
+    this.heldDraft = null;
+    if (this.generationKept || !held?.content) return;
+    this.editTitle = held.title;
+    this.editContent = held.content;
+    const saved = this.current();
+    this.dirty.set((saved?.title ?? '') !== held.title || (saved?.content ?? '') !== held.content);
+    this.snack.open('생성이 끝나지 않아 이전 초안을 되돌려 두었습니다.', undefined, { duration: 4000 });
   }
 
   private replace(c: Chapter): void {

@@ -34,6 +34,9 @@ public class StubAiServer {
     private final AtomicInteger syncCalls = new AtomicInteger();
     /** 받은 챕터 요청 본문 (컨텍스트 주입 검증용) */
     public final List<String> chapterRequests = new CopyOnWriteArrayList<>();
+    /** 받은 구간 수정 요청 본문 */
+    public final List<String> reviseRequests = new CopyOnWriteArrayList<>();
+    private volatile Runnable duringRevise = () -> {};
 
     /** 연결 실패 재현: 같은 포트로 다시 열 수 있게 멈춥니다. */
     public void stop() {
@@ -66,6 +69,7 @@ public class StubAiServer {
                 {"reply":"안내입니다.","actions":[{"label":"Codicomperchat으로 이동","kind":"collab","target":"codicomperchat"},
                   {"label":"이슈 보기","kind":"route","target":"/issues"}]}"""));
         server.createContext("/internal/generate/chapter", this::chapter);
+        server.createContext("/internal/generate/revise", this::revise);
         server.start();
     }
 
@@ -84,6 +88,12 @@ public class StubAiServer {
         duringReview = () -> {};
         reviewRequests.clear();
         packageRequests.clear();
+        reviseRequests.clear();
+        duringRevise = () -> {};
+    }
+
+    public void duringRevise(Runnable action) {
+        this.duringRevise = action;
     }
 
     public void reviewFindsHighIssue(boolean value) {
@@ -155,6 +165,16 @@ public class StubAiServer {
                     .formatted(i, i));
         }
         respondSync(ex, "{\"chapters\":[" + chapters + "]}");
+    }
+
+    private void revise(HttpExchange ex) throws IOException {
+        reviseRequests.add(read(ex));
+        duringRevise.run();
+        byte[] bytes = "{\"replacement\":\"고친 구간\"}".getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "application/json");
+        ex.sendResponseHeaders(200, bytes.length);
+        ex.getResponseBody().write(bytes);
+        ex.close();
     }
 
     private void chapter(HttpExchange ex) throws IOException {

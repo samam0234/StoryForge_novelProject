@@ -56,7 +56,7 @@
 2. Angular → Spring Boot: `POST /api/v1/projects/{id}/chapters/{num}/generate`
 3. Spring Boot:
    - 현재 파이프라인 상태 확인 (BIBLE_CONFIRMED, OUTLINE_CONFIRMED 여부)
-   - 관련 데이터 조회 (Bible 항목, Outline, 이전 챕터 요약, 캐릭터 상태)
+   - 관련 데이터 조회 (Bible 항목, Outline, 이전 챕터 요약, 열린 복선, 겹치는 설정, 캐릭터 상태)
    - FastAPI에 컨텍스트 패키지 전달 (`POST /internal/generate/chapter`)
 4. FastAPI:
    - 프롬프트 템플릿에 컨텍스트 주입

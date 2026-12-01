@@ -39,4 +39,8 @@ public final class ChapterDtos {
     /** PUT /api/v1/chapters/{id} — 검토 중 사용자 수정 */
     public record UpdateChapterRequest(String title, String content) {
     }
+
+    /** POST /api/v1/chapters/{id}/revise — 인용 구간만 교체. 승인은 하지 않습니다. */
+    public record ReviseSpanRequest(String evidence, String suggestion) {
+    }
 }

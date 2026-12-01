@@ -32,11 +32,12 @@ def test_second_scene_receives_actual_first_scene_and_only_remaining_beats():
     llm = SceneLLM()
     async def run():
         return "".join([part async for part in stream_body(llm, context())])
-    assert asyncio.run(run()) == "새로운 사건 1.\n\n새로운 사건 2."
+    assert asyncio.run(run()) == "새로운 사건 1.\n\n새로운 사건 2.\n\n새로운 사건 3."
     assert "새로운 사건 1." in llm.prompts[1]
+    assert "새로운 사건 1." in llm.prompts[2] and "추가 문단만" in llm.prompts[2]
     assert "- 발견" in llm.prompts[0] and "- 대가" not in llm.prompts[0]
     assert "- 대가" in llm.prompts[1] and "- 발견" not in llm.prompts[1]
-    assert llm.closed == [1, 2]
+    assert llm.closed == [1, 2, 3]
 
 
 @pytest.mark.parametrize("scene", [1, 2])
