@@ -92,6 +92,9 @@ export class StoryforgeApi {
   updateChapter(id: number, body: { title: string | null; content: string | null }): Observable<Chapter> {
     return this.http.put<Chapter>(`${this.base}/chapters/${id}`, body);
   }
+  reviseSpan(id: number, body: { evidence: string; suggestion: string }): Observable<Chapter> {
+    return this.http.post<Chapter>(`${this.base}/chapters/${id}/revise`, body);
+  }
   chapterVersions(id: number): Observable<ChapterVersion[]> {
     return this.http.get<ChapterVersion[]>(`${this.base}/chapters/${id}/versions`);
   }

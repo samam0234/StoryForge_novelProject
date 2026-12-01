@@ -93,6 +93,9 @@ class ChapterContext(Schema):
     outline_chapter: OutlineChapter
     previous_chapters: list[PreviousChapter] = Field(default_factory=list)
     story_outline: list[OutlineChapter] = Field(default_factory=list)
+    open_threads: list[str] = Field(default_factory=list)
+    active_names: list[str] = Field(default_factory=list)
+    related_settings: list[str] = Field(default_factory=list)
 
 
 IssueType = Literal["setting_conflict", "character_consistency", "timeline", "plot_thread"]
@@ -144,6 +147,18 @@ class ChapterReviewRequest(Schema):
 class ChapterReviewResult(Schema):
     summary: str
     report: ContinuityResult
+
+
+class SpanReviseRequest(Schema):
+    """지적된 인용 구간만 바꿉니다. 챕터 전체 재작성이나 승인이 아닙니다."""
+
+    content: str
+    evidence: str = Field(min_length=1)
+    suggestion: str = Field(min_length=1)
+
+
+class SpanReviseResponse(Schema):
+    replacement: str
 
 
 # ── POST /internal/package/continuity ──

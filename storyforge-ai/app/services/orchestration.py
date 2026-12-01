@@ -6,7 +6,7 @@ from app.core.llm import LLMClient
 from app.models.orchestration import Done, Token
 from app.models.schemas import (
     BibleGenerateRequest, BibleGenerateResponse, ChapterContext, ChapterGenerateResult,
-    ChapterReviewRequest, ChapterReviewResult, GuideChatRequest, GuideChatResponse,
+    ChapterReviewRequest, ChapterReviewResult, GuideChatRequest, GuideChatResponse, SpanReviseRequest,
     OutlineGenerateRequest, OutlineGenerateResponse, PackageContinuityRequest, PackageContinuityResult,
 )
 from app.services import bible_generator, chapter_generator, guide_assistant, mock_writer
@@ -25,6 +25,9 @@ class AiTaskOrchestrator:
 
     async def generate_outline(self, request: OutlineGenerateRequest) -> OutlineGenerateResponse:
         return await outline_generator.generate_outline(self.llm, request)
+
+    async def revise_span(self, request: SpanReviseRequest) -> str:
+        return await chapter_generator.revise_span(self.llm, request.content, request.evidence, request.suggestion)
 
     async def generate_chapter(self, context: ChapterContext) -> AsyncGenerator[Token | Done, None]:
         parts: list[str] = []

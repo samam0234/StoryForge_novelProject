@@ -32,6 +32,7 @@
 | POST | `/projects/{id}/outline/generate` | Outline AI 생성. 본문 `{chapterCount}` | `BIBLE_CONFIRMED`, `OUTLINE_DRAFT` |
 | POST | `/projects/{id}/chapters/{num}/generate` | 챕터 생성 SSE | `OUTLINE_CONFIRMED`, `CHAPTER_REVIEW` |
 | PUT | `/chapters/{id}/confirm` | 챕터 승인 | `CHAPTER_REVIEW` |
+| POST | `/chapters/{id}/revise` | 인용 구간만 교체. 본문 `{evidence, suggestion}`. 승인하지 않음 | `CHAPTER_REVIEW` |
 | GET | `/projects/{id}/status` | 상태, 챕터 수, 다음 생성 가능 챕터 | — |
 
 ### 구현하면서 추가한 보조 엔드포인트
@@ -143,6 +144,10 @@
 - 마지막 챕터를 승인하면 `COMPLETED`가 됩니다.
 - 생성 뒤 본문을 고쳤거나 Clone·원본 가져오기로 들어온 챕터는 `needsReview: true`입니다. 승인할 때 먼저 요약과 Continuity를 다시 만듭니다. 심각한 이슈가 나오면 결과를 저장하고 **409**로 멈추며, 다시 승인하면 진행합니다. AI가 실패하면 **502**이고 승인되지 않습니다.
 - 재검증 도중 챕터가 수정되면 **409**입니다. 이전 본문의 요약·리포트를 적용하지 않으며 최신 본문을 다시 검증해야 합니다. 본문을 바꿨다가 원래대로 저장해도 내부 버전이 달라지면 거부합니다.
+- 생성 컨텍스트에는 확정된 이전 장의 요약 외에, 그 요약에 아직 없는 복선, 최근 장에 나온 인물 이름, 이번 장과 단어가 겹치는 설정 문장을 넣습니다. 캐릭터 `currentState`는 자동으로 바꾸지 않습니다.
+- 4,000자보다 짧은 초안은 같은 사건의 행동과 대화만 이어서 한 번 더 보강합니다. 새 사건을 추가하지 않습니다.
+- `POST /chapters/{id}/revise`는 리포트 인용문이 본문에 그대로 있을 때만 그 구간을 바꿉니다. 상태는 `CHAPTER_REVIEW`에 남고, 승인은 사람이 합니다. 화면에서 저장하지 않은 수정이 있으면 먼저 저장해야 합니다. 수정하는 동안 본문이나 제목이 바뀌면 **409**이며 덮어쓰지 않습니다.
+- 생성에 실패하거나 중단하면 부분 본문을 저장하지 않습니다. 화면은 생성 전에 편집하던 초안을 되돌리고, 서버에 없는 수정이면 다시 저장할 수 있습니다.
 
 ### 챕터 생성 SSE 이벤트
 

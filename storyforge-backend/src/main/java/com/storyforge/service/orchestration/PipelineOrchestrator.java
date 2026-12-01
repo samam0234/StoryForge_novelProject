@@ -321,14 +321,47 @@ public class PipelineOrchestrator {
         }
     }
 
-    /** 컨텍스트 패키지: Bible + Outline 해당 장 + 확정된 이전 챕터 요약 (기획서 §6.3) */
+    /**
+     * 검토 중인 초안의 인용 구간만 바꿉니다. 상태를 옮기거나 승인하지 않습니다.
+     */
+    public ChapterResponse reviseSpan(Long chapterId, String evidence, String suggestion) {
+        if (evidence == null || evidence.isBlank() || suggestion == null || suggestion.isBlank()) {
+            throw new InvalidStateException("인용 구간과 수정 제안이 필요합니다.");
+        }
+        record Held(String title, String content) {
+        }
+        Held held = inTx(s -> {
+            Chapter chapter = chapterService.load(chapterId);
+            requireConfirmable(chapter);
+            if (chapter.getContent() == null || !chapter.getContent().contains(evidence)) {
+                throw new InvalidStateException("본문에서 그 인용 구간을 찾지 못했습니다.");
+            }
+            return new Held(chapter.getTitle(), chapter.getContent());
+        });
+        SpanReviseResponse revised = ai.reviseSpan(new SpanReviseRequest(held.content(), evidence, suggestion));
+        String updated = SpanRewrite.replaceOnce(held.content(), evidence, revised.replacement());
+        return inTx(s -> {
+            Chapter chapter = chapterService.load(chapterId);
+            requireConfirmable(chapter);
+            if (!held.content().equals(chapter.getContent()) || !Objects.equals(held.title(), chapter.getTitle())) {
+                throw new InvalidStateException("수정하는 동안 본문이 바뀌었습니다. 다시 시도해 주세요.");
+            }
+            return chapterService.edit(chapterId, held.title(), updated);
+        });
+    }
+
+    /** 컨텍스트 패키지: Bible + Outline 해당 장 + 확정된 이전 챕터 요약 + 열린 복선 (기획서 §6.3) */
     private ChapterContext chapterContext(Project p, int number, List<OutlineChapter> outlineChapters) {
         List<PreviousChapter> previous = chapterService.confirmedBefore(p.getId(), number).stream()
                 .map(c -> new PreviousChapter(c.getNumber(), c.getTitle(), c.getSummary(),
                         c.getNumber() == number - 1 ? endingExcerpt(c.getContent()) : null))
                 .toList();
-        return new ChapterContext(projectInfo(p), bibleInfo(bibleService.get(p.getId())),
-                number, outlineChapters.get(number - 1), previous, outlineChapters);
+        BibleInfo bible = bibleInfo(bibleService.get(p.getId()));
+        OutlineChapter current = outlineChapters.get(number - 1);
+        return new ChapterContext(projectInfo(p), bible, number, current, previous, outlineChapters,
+                StoryContextHints.openThreads(outlineChapters, number, previous),
+                StoryContextHints.activeNames(bible, previous),
+                StoryContextHints.relatedSettings(bible, previous, current));
     }
 
     private static String endingExcerpt(String content) {

@@ -9,13 +9,16 @@ import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/api/storyforge-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { StoryTrailer } from './story-trailer.component';
 
 /** 로그인 / 회원가입 (docs/plan/auth.md) */
 @Component({
   selector: 'sf-login-page',
-  imports: [FormsModule, RouterLink, MatCheckboxModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [FormsModule, RouterLink, MatCheckboxModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, StoryTrailer],
   template: `
     <div class="wrap">
+      <div class="stage">
+      <sf-story-trailer />
       <mat-card appearance="outlined" class="card">
         <mat-card-header>
           <mat-card-title>{{ mode() === 'login' ? '로그인' : '회원가입' }}</mat-card-title>
@@ -69,6 +72,7 @@ import { AuthService } from '../../core/auth/auth.service';
           </button>
         </mat-card-actions>
       </mat-card>
+      </div>
     </div>
   `,
   styles: `
@@ -80,6 +84,16 @@ import { AuthService } from '../../core/auth/auth.service';
       box-sizing: border-box;
       background:
         radial-gradient(480px 240px at 50% 0%, color-mix(in srgb, var(--sf-accent) 30%, transparent), transparent 70%);
+    }
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(280px, 560px) minmax(280px, 440px);
+      gap: 28px;
+      align-items: center;
+      width: min(1040px, 100%);
+    }
+    @media (max-width: 900px) {
+      .stage { grid-template-columns: 1fr; }
     }
     .card {
       width: 100%;

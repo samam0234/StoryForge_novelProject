@@ -62,6 +62,11 @@ public class AiServiceClient {
         return post("/internal/generate/complete", request, CompletionResponse.class);
     }
 
+    /** 인용 구간만 바꿉니다. 챕터 승인은 하지 않습니다. */
+    public SpanReviseResponse reviseSpan(SpanReviseRequest request) {
+        return post("/internal/generate/revise", request, SpanReviseResponse.class);
+    }
+
     /** 이벤트: token(본문 조각), done(ChapterGenerateResult JSON), error(메시지) */
     public Flux<ServerSentEvent<String>> generateChapter(ChapterContext context) {
         return webClient.post()

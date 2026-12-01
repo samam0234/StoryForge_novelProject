@@ -132,6 +132,42 @@ class ChapterReviewIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void revisingAQuotedSpanKeepsReviewAndDoesNotOverwriteANewerDraft() throws Exception {
+        String token = newUser();
+        long project = projectAtOutlineConfirmed(token, 2);
+        long chapter = generated(project, token);
+
+        Response revised = call("POST", "/chapters/" + chapter + "/revise",
+                Map.of("evidence", "첫 문단", "suggestion", "문단을 고친다"), token);
+        assertThat(revised.status()).isEqualTo(200);
+        assertThat(revised.json().get("content").asString()).isEqualTo("고친 구간 이어서");
+        assertThat(revised.json().get("status").asString()).isEqualTo("DRAFT");
+        assertThat(revised.json().get("needsReview").asBoolean()).isTrue();
+        assertThat(status(project, token)).isEqualTo("CHAPTER_REVIEW");
+        assertThat(AI.reviseRequests).hasSize(1);
+
+        assertThat(call("POST", "/chapters/" + chapter + "/revise",
+                Map.of("evidence", "없는 문장", "suggestion", "바꾸기"), token).status()).isEqualTo(409);
+        assertThat(call("GET", "/chapters/" + chapter, null, token).json().get("content").asString()).isEqualTo("고친 구간 이어서");
+
+        AI.duringRevise(() -> {
+            try {
+                edit(chapter, "사람이 저장한 본문", token);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        assertThat(call("POST", "/chapters/" + chapter + "/revise",
+                Map.of("evidence", "고친 구간", "suggestion", "다시"), token).status()).isEqualTo(409);
+        assertThat(call("GET", "/chapters/" + chapter, null, token).json().get("content").asString()).isEqualTo("사람이 저장한 본문");
+
+        assertThat(call("PUT", "/chapters/" + chapter + "/confirm", null, token).status()).isEqualTo(200);
+        assertThat(call("POST", "/chapters/" + chapter + "/revise",
+                Map.of("evidence", "사람이 저장한 본문", "suggestion", "다시"), token).status()).isEqualTo(409);
+        assertThat(status(project, token)).isEqualTo("CHAPTER_REVIEW");
+    }
+
+    @Test
     void regeneratingClearsReviewFlag() throws Exception {
         String token = newUser();
         long project = projectAtOutlineConfirmed(token, 1);
