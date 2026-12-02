@@ -10,6 +10,7 @@ import { Project, stageLabel } from '../../core/models/models';
 import { WorkCardComponent } from '../../shared/components/work-card/work-card.component';
 import { nextStep } from '../projects/next-step';
 import { ContinuityDemo } from './continuity-demo.component';
+import { IdeaFlow } from './idea-flow.component';
 import { StoryTrailer } from './story-trailer.component';
 
 /**
@@ -18,7 +19,7 @@ import { StoryTrailer } from './story-trailer.component';
  */
 @Component({
   selector: 'sf-home-page',
-  imports: [RouterLink, MatButtonModule, MatIconModule, WorkCardComponent, ContinuityDemo, StoryTrailer],
+  imports: [RouterLink, MatButtonModule, MatIconModule, WorkCardComponent, ContinuityDemo, IdeaFlow, StoryTrailer],
   template: `
     <div class="home">
       @if (auth.user(); as u) {
@@ -67,6 +68,7 @@ import { StoryTrailer } from './story-trailer.component';
               <a mat-flat-button class="sf-cta" routerLink="/login" [queryParams]="{ start: 'register' }">시작하기</a>
               <a mat-button routerLink="/board/long">작품 둘러보기</a>
             </div>
+            <sf-idea-flow />
           </div>
           <sf-continuity-demo />
         </section>
@@ -147,6 +149,7 @@ import { StoryTrailer } from './story-trailer.component';
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+      margin-bottom: 32px;
     }
     .actions a,
     .desk-head a {
