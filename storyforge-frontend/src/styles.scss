@@ -9,10 +9,7 @@ body {
 
 body {
   margin: 0;
-  background:
-    radial-gradient(900px 420px at 0% -8%, color-mix(in srgb, var(--sf-secondary) 28%, transparent), transparent 55%),
-    radial-gradient(700px 360px at 100% 0%, color-mix(in srgb, var(--sf-accent) 22%, transparent), transparent 50%),
-    var(--sf-bg);
+  background: var(--sf-bg);
   color: var(--sf-text);
   font-family: var(--sf-font);
   letter-spacing: -0.011em;
@@ -21,25 +18,43 @@ body {
 
 .sf-page > h1,
 .sf-page .head h1 {
-  font-size: 32px;
-  line-height: 1.15;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+// 화면에서 따로 정하지 않은 링크가 브라우저 기본색으로 나오지 않게 합니다.
+:where(a) {
+  color: var(--sf-emphasis);
 }
 
 h1,
 h2,
 h3 {
-  letter-spacing: -0.03em;
+  color: var(--sf-text-strong);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 mat-card {
   border-radius: var(--sf-radius) !important;
-  box-shadow: var(--sf-shadow);
+}
+
+:focus-visible {
+  outline: 2px solid var(--sf-emphasis);
+  outline-offset: 2px;
+}
+
+// 화면마다 하나뿐인 주요 행동에만 씁니다 (기획서 §9.3 Accent: 강조, CTA)
+.sf-cta {
+  --mat-button-filled-container-color: var(--sf-accent);
+  --mat-button-filled-label-text-color: #241800;
 }
 
 .sf-page {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 28px 24px 48px;
+  padding: 40px 28px 72px;
   box-sizing: border-box;
 }
 
@@ -79,28 +94,26 @@ mat-card {
   padding: 40px 24px;
   text-align: center;
   color: var(--sf-text-muted);
-  background: color-mix(in srgb, var(--sf-surface) 70%, transparent);
 }
 
 // 커뮤니티 화면 공통
 .sf-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
+  gap: 28px 20px;
 }
 
 .sf-badge {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sf-accent) 28%, transparent), color-mix(in srgb, var(--sf-secondary) 18%, transparent));
-  color: var(--sf-emphasis);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--sf-surface-2);
+  color: var(--sf-text);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sf-accent) 40%, transparent);
 }
 
 .sf-table {

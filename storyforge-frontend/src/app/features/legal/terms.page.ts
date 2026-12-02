@@ -74,7 +74,7 @@ import { AuthService } from '../../core/auth/auth.service';
     }
     h1 {
       margin: 0 0 8px;
-      font-size: 24px;
+      font-size: 30px;
     }
     h2 {
       margin: 20px 0 6px;

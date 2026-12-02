@@ -142,10 +142,10 @@ describe('guards', () => {
     expect(run(authGuard)).toBe(true);
   });
 
-  it('guestGuard는 로그인 사용자를 대시보드로 보낸다', () => {
+  it('guestGuard는 로그인 사용자를 내 프로젝트로 보낸다', () => {
     localStorage.setItem('storyforge.session', JSON.stringify({ ...sessionOf(), expiresAt: future() }));
     setup();
-    expect((run(guestGuard) as UrlTree).toString()).toBe('/');
+    expect((run(guestGuard) as UrlTree).toString()).toBe('/projects');
   });
 });
 

@@ -27,14 +27,14 @@ export const adminGuard: CanActivateFn = (_route, state) => {
   return auth.refreshSession().pipe(switchMap(() => check()), catchError(() => of(login)));
 };
 
-/** 로그인 화면: 이미 로그인했으면 대시보드로 */
+/** 로그인 화면: 이미 로그인했으면 내 프로젝트로 */
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  if (auth.token()) return router.createUrlTree(['/']);
+  if (auth.token()) return router.createUrlTree(['/projects']);
   if (!auth.hasRefresh()) return true;
   return auth.refreshSession().pipe(
-    map(() => router.createUrlTree(['/'])),
+    map(() => router.createUrlTree(['/projects'])),
     catchError(() => of(true)),
   );
 };

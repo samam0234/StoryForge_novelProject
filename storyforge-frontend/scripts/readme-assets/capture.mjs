@@ -74,7 +74,7 @@ export async function capture(browser) {
   log('· 작가 화면');
   const ctx = await userContext(browser, `haerin@${DOMAIN}`);
   const page = await ctx.newPage();
-  await snap(page, 'dashboard', { url: '/', ready: 'h1', ms: 1400 });
+  await snap(page, 'dashboard', { url: '/projects', ready: 'h1', ms: 1400 });
   await snap(page, 'bible', { url: `/projects/${memory}/bible`, ready: 'h1, h2', prepare: async (p) => { await p.getByRole('tab', { name: /Characters/ }).click(); } });
   await snap(page, 'outline', { url: `/projects/${memory}/outline`, ready: 'h1, h2', prepare: async (p) => { const heads = p.locator('mat-expansion-panel-header'); await heads.nth(0).click(); await sleep(500); await heads.nth(2).click(); } });
   await snap(page, 'chapter', {
@@ -111,7 +111,7 @@ export async function capture(browser) {
   // ───────── 상호작용 화면 ─────────
   log('· 가이드챗, Clone');
   await snap(page, 'guide', {
-    url: '/', ready: 'h1',
+    url: '/projects', ready: 'h1',
     prepare: async (p) => {
       await p.getByRole('button', { name: 'AI 가이드 열기' }).click();
       await p.locator('input[name=message]').fill('/상태');

@@ -36,7 +36,7 @@ import { PIPELINE_STAGES, ProjectStatus, stageIndex } from '../../../core/models
       align-items: center;
       gap: 6px;
       padding: 6px 10px;
-      border-radius: 999px;
+      border-radius: var(--sf-radius-sm);
       color: var(--sf-text-muted);
       font-size: 13px;
       white-space: nowrap;
@@ -56,18 +56,19 @@ import { PIPELINE_STAGES, ProjectStatus, stageIndex } from '../../../core/models
       height: 16px;
     }
     .done .dot {
-      background: var(--sf-secondary);
-      border-color: var(--sf-secondary);
-      color: #fff;
+      border-color: transparent;
+      background: var(--sf-surface-2);
+      color: var(--sf-text);
     }
     .current {
-      background: color-mix(in srgb, var(--sf-accent) 18%, transparent);
-      color: var(--sf-text);
+      background: var(--sf-surface-2);
+      color: var(--sf-text-strong);
       font-weight: 600;
     }
     .current .dot {
       border-color: var(--sf-accent);
-      color: var(--sf-accent);
+      background: var(--sf-accent);
+      color: #241800;
     }
   `,
 })

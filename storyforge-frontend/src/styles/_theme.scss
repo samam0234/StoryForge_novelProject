@@ -29,10 +29,37 @@ html {
       on-tertiary: #2b1d00,
       surface: light-dark(#ffffff, #1e1e1e),
       on-surface: light-dark(#1a1a1a, #e0e0e0),
+      on-surface-variant: light-dark(#5f666d, #a3a6aa),
+      outline: light-dark(#c9ced3, #454545),
       surface-container: light-dark(#f1f3f5, #262626),
       surface-container-low: light-dark(#f8f9fa, #1a1a1a),
       surface-container-high: light-dark(#e9ecef, #2c2c2c),
       outline-variant: light-dark(#dde1e6, #333333),
     )
   );
+
+  // 알약 모양과 파스텔 버튼 대신 단단한 사각 버튼. 흰 글자 대비는 4.8:1 이상입니다.
+  --mat-button-filled-container-color: light-dark(#1f4e79, #2e75b6);
+  --mat-button-filled-label-text-color: #fff;
+  --mat-button-filled-container-shape: var(--sf-radius-sm);
+  --mat-button-outlined-container-shape: var(--sf-radius-sm);
+  --mat-button-text-container-shape: var(--sf-radius-sm);
+  --mat-button-outlined-outline-color: var(--sf-border);
+  --mat-button-outlined-label-text-color: var(--sf-text);
+  --mat-button-text-label-text-color: var(--sf-text);
+  --mat-form-field-outlined-container-shape: var(--sf-radius-sm);
+  --mat-form-field-outlined-outline-color: var(--sf-border);
+  --mat-chip-container-shape-radius: var(--sf-radius-sm);
+  --mat-expansion-container-elevation-shadow: none;
+  --mat-expansion-container-shape: var(--sf-radius-sm);
+  --mat-dialog-container-shape: 16px;
+  --mat-menu-container-shape: 10px;
+  --mat-list-active-indicator-shape: var(--sf-radius-sm);
+  --mat-tab-active-indicator-color: var(--sf-text-strong);
+  --mat-tab-active-label-text-color: var(--sf-text-strong);
+  --mat-tab-active-hover-label-text-color: var(--sf-text-strong);
+  --mat-tab-active-focus-label-text-color: var(--sf-text-strong);
+  --mat-tab-active-hover-indicator-color: var(--sf-text-strong);
+  --mat-tab-active-focus-indicator-color: var(--sf-text-strong);
+  --mat-tab-inactive-label-text-color: var(--sf-text-muted);
 }

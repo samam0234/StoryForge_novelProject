@@ -1,4 +1,6 @@
+import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
 import { MatPaginatorIntl } from '@angular/material/paginator';
+import { MAT_TABS_CONFIG } from '@angular/material/tabs';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
@@ -11,6 +13,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
     { provide: MatPaginatorIntl, useFactory: koreanPaginator },
+    { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-icons-outlined' } },
+    { provide: MAT_TABS_CONFIG, useValue: { stretchTabs: false } },
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
   ],
 };

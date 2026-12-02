@@ -102,6 +102,7 @@ StoryForge의 기획, 스펙, 구조, 실행 방법, 검증 기록, 문제 해�
 
 | 문서 | 내용 |
 |------|------|
+| [2026-12-03_visual-refresh.md](trainings/2026-12-03_visual-refresh.md) | 화면의 시각 정리 기준, 메인 페이지 분리 |
 | [2026-11-10_console-and-inference.md](trainings/2026-11-10_console-and-inference.md) | 독립 콘솔, 공통 운영 잠금, 컨텍스트를 유지하는 추론 개선 |
 | [2026-11-04_review-and-moderation.md](trainings/2026-11-04_review-and-moderation.md) | 승인 시 재검증, 숨김, 정지 검사, 패키지 검사, 원본 가져오기 |
 | [2026-11-03_community-design.md](trainings/2026-11-03_community-design.md) | 게시본 분리, Clone 시작 상태, 공유와 Clone의 구분 |

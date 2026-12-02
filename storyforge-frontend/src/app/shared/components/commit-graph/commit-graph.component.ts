@@ -162,7 +162,7 @@ export class CommitGraphComponent {
 
   protected path(commit: WorkCommit): (string | number)[] {
     const id = this.projectId();
-    if (id == null) return ['/'];
+    if (id == null) return ['/projects'];
     if (commit.target === 'BIBLE') return ['/projects', id, 'bible'];
     if (commit.target === 'OUTLINE') return ['/projects', id, 'outline'];
     return ['/projects', id, 'chapters'];

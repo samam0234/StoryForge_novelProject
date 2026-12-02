@@ -6,7 +6,9 @@
 |------|------|-------------|--------|
 | `auth/` | `login.page.ts` | 로그인·가입 (`/login`) | §7.1 |
 | | `account-mail.page.ts` | 메일 링크로 들어오는 이메일 인증·비밀번호 재설정 (`/account-mail`) | |
-| `dashboard/` | `dashboard.page.ts` | 내 프로젝트: 다음 할 일, 상태 필터, 진행률, 수동·에이전트 비율, 게시·Clone 표시 (`/`) | §9.6-1 |
+| `home/` | `home.page.ts` | 메인 (`/`). 로그인 전 소개, 로그인 후 이어 쓰기, 최근 작품 | |
+| | `continuity-demo.component.ts`, `idea-flow.component.ts`, `story-trailer.component.ts` | 고정된 예문으로 보여 주는 설정 검사 예시(실제 검사 아님), 첫 화면의 아이디어→완성 순서 상자, 생성 순서 애니메이션 | |
+| `dashboard/` | `dashboard.page.ts` | 내 프로젝트: 다음 할 일, 상태 필터, 진행률, 수동·에이전트 비율, 게시·Clone 표시 (`/projects`) | §9.6-1 |
 | `projects/` | `project-shell.page.ts` | 프로젝트 상단(제목, 파이프라인 단계, 내보내기)과 Bible/Outline/챕터/설정 탭 (`/projects/:id`) | §9.1 |
 | | `project-context.ts` | 프로젝트·상태 신호를 하위 화면과 공유 | |
 | | `project-settings.page.ts` | 제목, 장르, 모델, 기본 톤, 내보내기 형식, 삭제 (`.../settings`) | §9.6-5 |

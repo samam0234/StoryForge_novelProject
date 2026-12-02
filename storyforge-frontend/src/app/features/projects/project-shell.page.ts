@@ -23,7 +23,7 @@ import { ProjectContext } from './project-context';
     @if (ctx.project(); as p) {
       <div class="header">
         <div class="sf-row">
-          <a mat-icon-button routerLink="/" aria-label="대시보드로"><mat-icon>arrow_back</mat-icon></a>
+          <a mat-icon-button routerLink="/projects" aria-label="내 프로젝트로"><mat-icon>arrow_back</mat-icon></a>
           <div>
             <h1>{{ p.title }}</h1>
             <span class="sf-muted">{{ p.genre || '장르 미정' }}</span>
@@ -76,7 +76,6 @@ import { ProjectContext } from './project-context';
     }
     .header {
       padding: 16px 24px 0;
-      background: var(--sf-surface);
       border-bottom: 1px solid var(--sf-border);
       display: flex;
       flex-direction: column;
@@ -84,7 +83,7 @@ import { ProjectContext } from './project-context';
     }
     h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: 22px;
     }
   `,
 })
