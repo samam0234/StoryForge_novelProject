@@ -7,14 +7,17 @@ import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { map } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { GuideChatComponent } from '../features/guide/guide-chat.component';
 import { NotificationBellComponent } from './notification-bell.component';
 import { ThemeService } from './theme.service';
 
-/** 헤더 + 사이드 내비게이션 + 본문 (기획서 §9.5 대시보드 목업). 게시판은 로그인 없이 볼 수 있습니다. */
+/**
+ * 헤더 + 사이드 내비게이션 + 본문 (기획서 §9.5 대시보드 목업). 게시판은 로그인 없이 볼 수 있습니다.
+ * 메인 페이지와 로그인 화면에서는 사이드 내비게이션을 접고 상단 메뉴를 씁니다.
+ */
 @Component({
   selector: 'sf-shell',
   imports: [
@@ -35,11 +38,25 @@ import { ThemeService } from './theme.service';
       @if (narrow()) {
         <button mat-icon-button aria-label="메뉴" (click)="navOpen.set(!navOpen())"><mat-icon>menu</mat-icon></button>
       }
-      <a routerLink="/issues" class="brand">
-        <span class="mark" aria-hidden="true"><mat-icon>auto_stories</mat-icon></span>
+      <a routerLink="/" class="brand" aria-label="StoryForge 메인으로">
+        <!-- 끊기지 않고 이어지는 한 줄 -->
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" />
+          <path d="M22.5 8.5H13a3.75 3.75 0 0 0 0 7.5h6a3.75 3.75 0 0 1 0 7.5H9.5" />
+        </svg>
         <span>StoryForge</span>
       </a>
+      @if (wide() && !narrow()) {
+        <nav class="topnav" aria-label="주요 메뉴">
+          @for (item of boards; track item.link) {
+            <a [routerLink]="item.link">{{ item.label }}</a>
+          }
+        </nav>
+      }
       <span class="sf-spacer"></span>
+      @if (wide() && !narrow() && auth.isLoggedIn()) {
+        <a mat-button routerLink="/projects">내 프로젝트</a>
+      }
       @if (auth.user(); as u) {
         <a class="user" [routerLink]="['/users', u.id]" [matTooltip]="u.email">{{ u.displayName }}</a>
         <sf-notification-bell />
@@ -80,7 +97,7 @@ import { ThemeService } from './theme.service';
     }
     <div class="body">
     <mat-sidenav-container class="container">
-      <mat-sidenav [mode]="narrow() ? 'over' : 'side'" [opened]="navVisible()" (closedStart)="navOpen.set(false)" class="sidenav">
+      <mat-sidenav [mode]="narrow() || wide() ? 'over' : 'side'" [opened]="navVisible()" (closedStart)="navOpen.set(false)" class="sidenav">
         <mat-nav-list>
           <h2 class="nav-title">게시판</h2>
           @for (item of boards; track item.link) {
@@ -91,7 +108,7 @@ import { ThemeService } from './theme.service';
           }
           @if (auth.user(); as u) {
             <h2 class="nav-title">내 공간</h2>
-            <a mat-list-item routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeIfNarrow()">
+            <a mat-list-item routerLink="/projects" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeIfNarrow()">
               <mat-icon matListItemIcon>dashboard</mat-icon>
               <span matListItemTitle>내 프로젝트</span>
             </a>
@@ -136,9 +153,28 @@ import { ThemeService } from './theme.service';
       height: 100vh;
     }
     .topbar {
+      flex: none;
       border-bottom: 1px solid var(--sf-border);
-      background: color-mix(in srgb, var(--sf-surface) 88%, transparent);
-      backdrop-filter: blur(12px);
+      background: var(--sf-bg);
+    }
+    .topnav {
+      display: flex;
+      gap: 4px;
+      margin-left: 28px;
+    }
+    .topnav a {
+      padding: 6px 12px;
+      border-radius: var(--sf-radius-sm);
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      line-height: 24px;
+      color: var(--sf-text-muted);
+      text-decoration: none;
+    }
+    .topnav a:hover {
+      color: var(--sf-text-strong);
+      background: var(--sf-surface-2);
     }
     .terms-banner {
       padding: 8px 16px;
@@ -151,25 +187,23 @@ import { ThemeService } from './theme.service';
       align-items: center;
       gap: 10px;
       text-decoration: none;
-      font-weight: 800;
-      letter-spacing: -0.04em;
+      font-weight: 700;
+      letter-spacing: -0.035em;
       font-size: 18px;
-      color: var(--sf-emphasis);
+      color: var(--sf-text-strong);
     }
     .mark {
-      width: 36px;
-      height: 36px;
-      display: grid;
-      place-items: center;
-      border-radius: 12px;
-      color: #fff;
-      background: linear-gradient(145deg, var(--sf-primary), var(--sf-secondary) 55%, var(--sf-accent));
-      box-shadow: 0 8px 18px color-mix(in srgb, var(--sf-primary) 35%, transparent);
+      width: 28px;
+      height: 28px;
     }
-    .mark mat-icon {
-      font-size: 20px;
-      width: 20px;
-      height: 20px;
+    .mark rect {
+      fill: var(--sf-primary);
+    }
+    .mark path {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 3;
+      stroke-linecap: round;
     }
     .user {
       font-size: 14px;
@@ -197,10 +231,22 @@ import { ThemeService } from './theme.service';
       background: var(--sf-bg);
     }
     .sidenav {
-      width: 240px;
+      width: 224px;
+      padding: 8px;
+      box-sizing: border-box;
       border-right: 1px solid var(--sf-border);
-      background:
-        linear-gradient(180deg, color-mix(in srgb, var(--sf-secondary) 10%, var(--sf-surface)), var(--sf-surface) 28%);
+      border-radius: 0;
+      background: var(--sf-bg);
+      --mat-list-list-item-one-line-container-height: 42px;
+      --mat-list-list-item-label-text-size: 15px;
+      --mat-list-list-item-label-text-color: var(--sf-text-muted);
+      --mat-list-list-item-hover-label-text-color: var(--sf-text);
+      --mat-list-list-item-leading-icon-color: var(--sf-text-muted);
+      --mat-list-list-item-leading-icon-size: 20px;
+    }
+    .sidenav a {
+      margin-bottom: 2px;
+      border-radius: var(--sf-radius-sm);
     }
     .guide {
       position: absolute;
@@ -215,15 +261,19 @@ import { ThemeService } from './theme.service';
       box-shadow: -2px 0 8px rgb(0 0 0 / 0.2);
     }
     .nav-title {
-      margin: 12px 16px 4px;
-      font-size: 12px;
+      margin: 20px 16px 6px;
+      font-size: 13px;
+      letter-spacing: 0;
       font-weight: 600;
       color: var(--sf-text-muted);
     }
-    .active {
-      background: linear-gradient(90deg, color-mix(in srgb, var(--sf-accent) 28%, transparent), color-mix(in srgb, var(--sf-secondary) 16%, transparent));
-      border-radius: 12px;
-      box-shadow: inset 3px 0 0 var(--sf-accent);
+    .sidenav .active {
+      background: var(--sf-surface-2);
+      --mat-list-list-item-label-text-color: var(--sf-text-strong);
+      --mat-list-list-item-hover-label-text-color: var(--sf-text-strong);
+      --mat-list-list-item-focus-label-text-color: var(--sf-text-strong);
+      --mat-list-list-item-leading-icon-color: var(--sf-text-strong);
+      --mat-list-list-item-label-text-weight: 600;
     }
   `,
 })
@@ -245,8 +295,18 @@ export class ShellComponent {
       .pipe(map((r) => r.matches)),
     { initialValue: false },
   );
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  /** 사이드 내비게이션을 접는 화면. 쿼리와 해시는 무시합니다. */
+  protected readonly wide = computed(() => ['/', '/login', '/account-mail'].includes(this.url().split(/[?#]/)[0]));
   protected readonly navOpen = signal(false);
-  protected readonly navVisible = computed(() => !this.narrow() || this.navOpen());
+  protected readonly navVisible = computed(() => (!this.narrow() && !this.wide()) || this.navOpen());
   protected readonly guideOpen = signal(false);
 
   constructor() {

@@ -50,7 +50,7 @@ import { KIND_LABEL, PackageRequest, VISIBILITY_OPTIONS, Visibility, WorkCard, l
       } @else if (!works().length) {
         <div class="sf-empty">
           아직 게시한 작품이 없습니다. 프로젝트의 '게시' 탭에서 승인된 챕터를 올릴 수 있습니다.
-          <a routerLink="/">내 프로젝트로</a>
+          <a routerLink="/projects">내 프로젝트로</a>
         </div>
       } @else {
         <div class="table-wrap">
@@ -103,7 +103,7 @@ import { KIND_LABEL, PackageRequest, VISIBILITY_OPTIONS, Visibility, WorkCard, l
   styles: `
     h1 {
       margin: 0 0 4px;
-      font-size: 24px;
+      font-size: 30px;
     }
     h2 {
       margin: 0 0 8px;

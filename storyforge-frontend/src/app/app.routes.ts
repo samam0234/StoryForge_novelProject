@@ -15,6 +15,11 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
+    loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
+  },
+  {
+    path: 'projects',
+    pathMatch: 'full',
     canActivate: [authGuard],
     loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
   },

@@ -154,7 +154,7 @@ import { PostEditDialog } from './post-edit.dialog';
   styles: `
     h1 {
       margin: 0 0 4px;
-      font-size: 24px;
+      font-size: 30px;
     }
     h2 {
       font-size: 18px;

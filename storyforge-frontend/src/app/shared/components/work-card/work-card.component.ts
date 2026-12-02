@@ -15,7 +15,7 @@ import { UserChipComponent } from '../user-chip/user-chip.component';
         @if (work().coverUrl) {
           <img class="cover" [src]="work().coverUrl!" alt="" />
         } @else {
-          <span class="cover-fallback" aria-hidden="true"></span>
+          <span class="cover-fallback" [attr.data-tone]="work().id % 6" aria-hidden="true">{{ work().title }}</span>
         }
         <div class="sf-row meta">
           <span class="sf-badge">{{ kindLabel() }}</span>
@@ -64,18 +64,14 @@ import { UserChipComponent } from '../user-chip/user-chip.component';
       flex-direction: column;
       gap: 8px;
       height: 100%;
-      box-sizing: border-box;
-      padding: 14px;
-      border: 1px solid var(--sf-border);
-      border-radius: var(--sf-radius);
-      background:
-        linear-gradient(180deg, color-mix(in srgb, var(--sf-accent) 10%, var(--sf-surface)), var(--sf-surface) 36%);
-      box-shadow: var(--sf-shadow);
-      transition: transform 0.18s ease, border-color 0.18s ease;
     }
-    .card:hover {
-      transform: translateY(-3px);
-      border-color: var(--sf-secondary);
+    .card:hover .cover,
+    .card:hover .cover-fallback {
+      filter: brightness(1.08);
+    }
+    .card:hover h3 {
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
     .main {
       text-decoration: none;
@@ -85,23 +81,38 @@ import { UserChipComponent } from '../user-chip/user-chip.component';
     .cover-fallback {
       display: block;
       width: 100%;
-      height: 148px;
+      aspect-ratio: 13 / 6;
+      box-sizing: border-box;
       object-fit: cover;
-      border-radius: 12px;
-      margin-bottom: 10px;
+      border-radius: var(--sf-radius);
+      margin-bottom: 12px;
+      transition: filter 0.15s ease;
     }
+    /* 표지가 없으면 제목을 표지로 씁니다. 색은 작품 번호로 정해 늘 같습니다. */
     .cover-fallback {
-      background:
-        radial-gradient(120px 80px at 20% 20%, color-mix(in srgb, #fff 35%, transparent), transparent 70%),
-        linear-gradient(135deg, var(--sf-primary), var(--sf-secondary) 48%, var(--sf-accent));
+      display: flex;
+      align-items: flex-end;
+      padding: 16px 18px;
+      overflow: hidden;
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.03em;
+      word-break: keep-all;
+      background: #1f4e79;
     }
+    .cover-fallback[data-tone='1'] { background: #21524c; }
+    .cover-fallback[data-tone='2'] { background: #54395f; }
+    .cover-fallback[data-tone='3'] { background: #7c3f30; }
+    .cover-fallback[data-tone='4'] { background: #4b5433; }
+    .cover-fallback[data-tone='5'] { background: #3b444e; }
     .meta {
       font-size: 12px;
     }
     h3 {
       margin: 8px 0 4px;
-      font-size: 16px;
-      color: var(--sf-emphasis);
+      font-size: 17px;
       overflow-wrap: anywhere;
     }
     .synopsis {
@@ -109,7 +120,8 @@ import { UserChipComponent } from '../user-chip/user-chip.component';
       font-size: 13px;
       color: var(--sf-text-muted);
       display: -webkit-box;
-      -webkit-line-clamp: 3;
+      line-height: 1.55;
+      -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -133,7 +145,7 @@ import { UserChipComponent } from '../user-chip/user-chip.component';
     }
     .date {
       margin: 0;
-      font-size: 11px;
+      font-size: 12px;
     }
   `,
 })

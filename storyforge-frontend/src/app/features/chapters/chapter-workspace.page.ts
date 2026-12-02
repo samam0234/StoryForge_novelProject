@@ -255,7 +255,6 @@ import { LlmNoticeComponent } from '../guide/llm-notice.component';
     }
     h3 {
       font-size: 12px;
-      text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--sf-text-muted);
       margin: 16px 0 8px;
@@ -411,7 +410,6 @@ import { LlmNoticeComponent } from '../guide/llm-notice.component';
     }
     .sev {
       font-size: 11px;
-      text-transform: uppercase;
       font-weight: 700;
       margin-right: 6px;
     }

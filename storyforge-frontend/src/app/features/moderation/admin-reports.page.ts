@@ -111,7 +111,7 @@ const TARGET_LABEL = { WORK: '작품', POST: '게시글', COMMENT: '댓글', USE
   styles: `
     h1 {
       margin: 0 0 12px;
-      font-size: 24px;
+      font-size: 30px;
     }
     h2 {
       margin: 8px 0 4px;

@@ -146,7 +146,7 @@ export class ProjectSettingsPage {
     if (!p || !confirm(`"${p.title}" 프로젝트를 삭제할까요? 되돌릴 수 없습니다.`)) return;
     this.busy.set(true);
     this.api.deleteProject(p.id).subscribe({
-      next: () => this.router.navigate(['/']),
+      next: () => this.router.navigate(['/projects']),
       error: (e) => {
         this.busy.set(false);
         this.snack.open(errorMessage(e), '닫기', { duration: 4000 });

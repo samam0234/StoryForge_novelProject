@@ -270,7 +270,7 @@ import { PackageMapComponent } from '../../shared/components/package-map/package
   styles: `
     h1 {
       margin: 0 0 4px;
-      font-size: 24px;
+      font-size: 30px;
     }
     h2 {
       font-size: 17px;
@@ -398,7 +398,6 @@ import { PackageMapComponent } from '../../shared/components/package-map/package
     .sev {
       margin-right: 6px;
       font-size: 11px;
-      text-transform: uppercase;
     }
     .links {
       display: grid;

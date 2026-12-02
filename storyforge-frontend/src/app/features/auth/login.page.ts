@@ -1,30 +1,25 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/api/storyforge-api.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { StoryTrailer } from './story-trailer.component';
 
 /** 로그인 / 회원가입 (docs/plan/auth.md) */
 @Component({
   selector: 'sf-login-page',
-  imports: [FormsModule, RouterLink, MatCheckboxModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, StoryTrailer],
+  imports: [FormsModule, RouterLink, MatCheckboxModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   template: `
     <div class="wrap">
-      <div class="stage">
-      <sf-story-trailer />
-      <mat-card appearance="outlined" class="card">
-        <mat-card-header>
-          <mat-card-title>{{ mode() === 'login' ? '로그인' : '회원가입' }}</mat-card-title>
-          <mat-card-subtitle>StoryForge로 장편을 완성하세요.</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content>
+      <section class="panel">
+          <h1>{{ mode() === 'login' ? '로그인' : '회원가입' }}</h1>
+          <p class="switch">
+            {{ mode() === 'login' ? '처음이신가요?' : '이미 계정이 있나요?' }}
+            <button type="button" (click)="toggle()">{{ mode() === 'login' ? '회원가입' : '로그인' }}</button>
+          </p>
           <form class="sf-form" (ngSubmit)="submit()">
             @if (mode() === 'register') {
               <mat-form-field appearance="outline">
@@ -63,16 +58,13 @@ import { StoryTrailer } from './story-trailer.component';
               {{ mode() === 'login' ? '로그인' : '가입하기' }}
             </button>
           </form>
-        </mat-card-content>
-        <mat-card-actions align="end">
-          <a mat-button routerLink="/account-mail">비밀번호를 잊으셨나요?</a>
-          <a mat-button routerLink="/issues">로그인 없이 둘러보기</a>
-          <button mat-button type="button" (click)="toggle()">
-            {{ mode() === 'login' ? '계정이 없나요? 회원가입' : '이미 계정이 있나요? 로그인' }}
-          </button>
-        </mat-card-actions>
-      </mat-card>
-      </div>
+          <p class="links">
+            @if (mode() === 'login') {
+              <a routerLink="/account-mail">비밀번호 재설정</a>
+            }
+            <a routerLink="/board/long">로그인 없이 작품 보기</a>
+          </p>
+      </section>
     </div>
   `,
   styles: `
@@ -80,29 +72,47 @@ import { StoryTrailer } from './story-trailer.component';
       display: grid;
       place-items: center;
       min-height: calc(100vh - 64px);
-      padding: 24px 16px;
+      padding: 32px 20px 80px;
       box-sizing: border-box;
-      background:
-        radial-gradient(480px 240px at 50% 0%, color-mix(in srgb, var(--sf-accent) 30%, transparent), transparent 70%);
     }
-    .stage {
-      display: grid;
-      grid-template-columns: minmax(280px, 560px) minmax(280px, 440px);
-      gap: 28px;
-      align-items: center;
-      width: min(1040px, 100%);
-    }
-    @media (max-width: 900px) {
-      .stage { grid-template-columns: 1fr; }
-    }
-    .card {
+    .panel {
       width: 100%;
-      max-width: 440px;
-      background: var(--sf-surface);
-      box-shadow: var(--sf-shadow);
+      max-width: 380px;
     }
-    form {
-      margin-top: 16px;
+    h1 {
+      margin: 0;
+      font-size: 34px;
+    }
+    .switch {
+      margin: 8px 0 28px;
+      color: var(--sf-text-muted);
+    }
+    .switch button {
+      padding: 2px 4px;
+      border: 0;
+      background: none;
+      color: var(--sf-emphasis);
+      font: inherit;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    form button[type='submit'] {
+      height: 48px;
+      margin-top: 8px;
+      font-size: 16px;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      margin: 24px 0 0;
+      font-size: 14px;
+    }
+    .links a {
+      color: var(--sf-text-muted);
+      text-underline-offset: 3px;
     }
     .error {
       color: var(--sf-severity-high);
@@ -110,11 +120,13 @@ import { StoryTrailer } from './story-trailer.component';
     }
   `,
 })
-export class LoginPage {
+export class LoginPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   readonly returnUrl = input<string>();
+  /** `?start=register`이면 회원가입으로 엽니다 (메인 페이지의 시작하기). */
+  readonly start = input<string>();
 
   protected readonly mode = signal<'login' | 'register'>('login');
   protected readonly busy = signal(false);
@@ -123,6 +135,10 @@ export class LoginPage {
   protected password = '';
   protected displayName = '';
   protected acceptTerms = false;
+
+  ngOnInit(): void {
+    if (this.start() === 'register') this.mode.set('register');
+  }
 
   protected canSubmit(): boolean {
     if (!this.email.trim() || !this.password) return false;
@@ -144,7 +160,7 @@ export class LoginPage {
         ? this.auth.login({ email, password: this.password })
         : this.auth.register({ email, password: this.password, displayName: this.displayName.trim(), acceptTerms: this.acceptTerms });
     request.subscribe({
-      next: () => this.router.navigateByUrl(this.returnUrl() || '/'),
+      next: () => this.router.navigateByUrl(this.returnUrl() || '/projects'),
       error: (e) => {
         this.busy.set(false);
         this.error.set(errorMessage(e));

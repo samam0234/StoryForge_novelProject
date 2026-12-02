@@ -60,10 +60,22 @@ try {
   const page = await ctx.newPage();
   watch(page, 'user');
 
+  // ───────── 메인 페이지 (로그인 전) ─────────
+  await check('메인: 로그인 없이 소개가 열리고 예문을 누르면 설정 근거가 바뀐다', async () => {
+    await page.goto(`${WEB}/`);
+    await page.getByRole('heading', { name: /앞 장을 잊지 않는/ }).waitFor({ timeout: 10000 });
+    await page.getByRole('button', { name: '왼손으로' }).click();
+    await page.getByText('서윤은 왼손잡이다.').waitFor({ timeout: 3000 });
+  });
+  await check('메인: 시작하기를 누르면 회원가입으로 열린다', async () => {
+    await page.getByRole('link', { name: '시작하기' }).click();
+    await page.getByRole('heading', { name: '회원가입' }).waitFor({ timeout: 10000 });
+  });
+
   // ───────── 가입 ─────────
   await check('가입 화면: 약관에 동의하지 않으면 가입 버튼이 비활성', async () => {
     await page.goto(`${WEB}/login`);
-    await page.getByRole('button', { name: /계정이 없나요/ }).click();
+    await page.getByRole('button', { name: '회원가입', exact: true }).click();
     await page.locator('input[name=displayName]').fill(user.name);
     await page.locator('input[name=email]').fill(user.email);
     await page.locator('input[name=password]').fill(PASSWORD);
@@ -102,7 +114,7 @@ try {
 
   // ───────── 로그인 상태 화면 ─────────
   await check('내 프로젝트: 만든 프로젝트가 목록에 보인다', async () => {
-    await page.goto(`${WEB}/`);
+    await page.goto(`${WEB}/projects`);
     await page.getByText(title).first().waitFor({ timeout: 10000 });
   });
   for (const [tab, label] of [['bible', 'Bible'], ['outline', 'Outline'], ['chapters', '챕터'], ['activity', '작업 기록'], ['publish', '게시'], ['settings', '설정']]) {
@@ -112,6 +124,11 @@ try {
       assert(!(await page.locator('body').innerText()).includes('서버에 연결할 수 없습니다'), '서버 연결 오류가 표시됩니다');
     });
   }
+  await check('메인: 로그인하면 쓰던 작품으로 이어 준다', async () => {
+    await page.goto(`${WEB}/`);
+    await page.locator('.resume', { hasText: title }).click();
+    await page.waitForURL(new RegExp(`/projects/${projectId}/chapters`), { timeout: 10000 });
+  });
   await check('챕터 화면에 생성된 챕터 제목이 보인다', async () => {
     await page.goto(`${WEB}/projects/${projectId}/chapters`);
     await page.getByText(chapterTitle).first().waitFor({ timeout: 10000 });
@@ -147,23 +164,23 @@ try {
   for (const path of ['/terms', '/issues', '/login']) {
     await check(`로그아웃 상태: ${path} 화면이 열린다`, async () => {
       await guest.goto(`${WEB}${path}`);
-      await guest.locator('h1, h2, mat-card-title').first().waitFor({ timeout: 10000 });
+      await guest.locator('h1:visible').first().waitFor({ timeout: 10000 });
     });
   }
   await check('로그아웃 상태: 내 프로젝트는 로그인 화면으로 보낸다', async () => {
-    await guest.goto(`${WEB}/`);
+    await guest.goto(`${WEB}/projects`);
     await guest.waitForURL(/\/login/, { timeout: 10000 });
   });
 
   // ───────── 좁은 화면 ─────────
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
   watch(phone, 'phone');
-  for (const path of ['/board/long', `/works/${workId}`, '/login', '/terms']) {
+  for (const path of ['/', '/board/long', `/works/${workId}`, '/login', '/terms']) {
     await check(`좁은 화면(390px) ${path}: 가로로 넘치지 않는다`, async () => {
       await phone.goto(`${WEB}${path}`);
       // 좁은 화면에서는 접힌 사이드 메뉴의 제목이 먼저 잡히므로 보이는 제목만 기다립니다.
       await phone.locator('h1:visible, mat-card-title:visible').first().waitFor({ timeout: 10000 });
-      const overflow = await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const overflow = await phone.evaluate(() => Math.max(...[document.documentElement, document.querySelector('mat-sidenav-content')].map((e) => e.scrollWidth - e.clientWidth)));
       assert(overflow <= 1, `가로 ${overflow}px 넘칩니다`);
     });
   }
