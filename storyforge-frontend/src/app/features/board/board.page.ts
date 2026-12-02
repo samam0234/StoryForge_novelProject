@@ -101,7 +101,7 @@ const BOARDS: Record<string, { kind: WorkKind; title: string; hint: string }> = 
   styles: `
     h1 {
       margin: 0 0 4px;
-      font-size: 24px;
+      font-size: 30px;
     }
     .head {
       margin-bottom: 16px;

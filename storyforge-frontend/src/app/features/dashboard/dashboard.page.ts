@@ -14,7 +14,7 @@ import { Router, RouterLink } from '@angular/router';
 import { StoryforgeApi, errorMessage } from '../../core/api/storyforge-api.service';
 import { CLONE_MODES, CloneMode, labelOf } from '../../core/models/community';
 import { PIPELINE_STAGES, Project, stageIndex, stageLabel } from '../../core/models/models';
-import { StoryTrailer } from '../auth/story-trailer.component';
+import { nextStep } from '../projects/next-step';
 import { ProjectCreateDialog } from '../projects/project-create.dialog';
 
 type Filter = 'ALL' | 'ACTIVE' | 'COMPLETED' | 'PUBLISHED' | 'CLONED';
@@ -38,7 +38,6 @@ type Sort = 'recent' | 'title' | 'progress';
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
-    StoryTrailer,
   ],
   template: `
     <div class="sf-page">
@@ -48,20 +47,11 @@ type Sort = 'recent' | 'title' | 'progress';
           <p class="sf-muted">쓰고 있는 원고와 다음 할 일을 모아 봅니다. 프로젝트는 게시 전까지 나만 볼 수 있습니다.</p>
         </div>
         <span class="sf-spacer"></span>
-        <button mat-flat-button class="cta" (click)="openCreate()">
+        <button mat-flat-button class="sf-cta" (click)="openCreate()">
           <mat-icon>add</mat-icon>
           새 프로젝트
         </button>
       </header>
-
-      <section class="trailer" aria-label="소개 트레일러">
-        @if (showTrailer()) {
-          <sf-story-trailer />
-          <button type="button" class="fold" (click)="setTrailer(false)">트레일러 접기</button>
-        } @else {
-          <button type="button" class="fold" (click)="setTrailer(true)">트레일러 보기</button>
-        }
-      </section>
 
       @if (loading()) {
         <mat-progress-bar mode="indeterminate" />
@@ -120,6 +110,9 @@ type Sort = 'recent' | 'title' | 'progress';
         <ul class="list">
           @for (p of visible(); track p.id) {
             <li class="row">
+              @if (p.coverUrl) {
+                <img class="cover" [src]="p.coverUrl" alt="" />
+              }
               <div class="main">
                 <div class="sf-row badges">
                   <span class="sf-badge">{{ p.form === 'SHORT' ? '단편' : '장편' }}</span>
@@ -135,9 +128,6 @@ type Sort = 'recent' | 'title' | 'progress';
                   }
                 </div>
                 <h3><a [routerLink]="['/projects', p.id]">{{ p.title }}</a></h3>
-                @if (p.coverUrl) {
-                  <img class="cover" [src]="p.coverUrl" alt="" />
-                }
                 <p class="sf-muted sub">{{ p.genre || '장르 미정' }} · 최근 수정 {{ p.updatedAt | date: 'yyyy-MM-dd HH:mm' }}</p>
                 <div class="progress">
                   <mat-progress-bar mode="determinate" [value]="progress(p)" />
@@ -164,38 +154,19 @@ type Sort = 'recent' | 'title' | 'progress';
     </div>
   `,
   styles: `
-    .trailer { margin-bottom: 16px; }
-    .fold {
-      margin-top: 8px;
-      border: 0;
-      background: transparent;
-      color: var(--sf-text-muted);
-      font: inherit;
-      cursor: pointer;
-    }
     .head {
-      margin-bottom: 20px;
-      padding: 22px 22px 18px;
-      border-radius: var(--sf-radius);
-      border: 1px solid var(--sf-border);
-      background:
-        radial-gradient(420px 160px at 100% 0%, color-mix(in srgb, var(--sf-accent) 35%, transparent), transparent 70%),
-        linear-gradient(120deg, color-mix(in srgb, var(--sf-primary) 12%, var(--sf-surface)), var(--sf-surface));
-      box-shadow: var(--sf-shadow);
+      margin-bottom: 32px;
     }
     h1 {
-      margin: 0 0 4px;
-      font-size: 32px;
-    }
-    .cta {
-      --mat-button-filled-container-color: var(--sf-accent);
-      --mat-button-filled-label-text-color: #2b1d00;
+      margin: 0 0 6px;
     }
     .summary {
       display: grid;
       grid-template-columns: repeat(4, minmax(70px, 110px)) minmax(200px, 1fr);
-      gap: 8px;
-      margin-bottom: 16px;
+      gap: 24px;
+      margin-bottom: 32px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--sf-border);
     }
     @media (max-width: 800px) {
       .summary {
@@ -208,15 +179,19 @@ type Sort = 'recent' | 'title' | 'progress';
     .summary > div {
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      padding: 10px 12px;
-      border: 1px solid var(--sf-border);
-      border-radius: 8px;
-      background: var(--sf-surface);
-      font-size: 12px;
+      gap: 4px;
+      font-size: 13px;
+      color: var(--sf-text-muted);
     }
     .summary strong {
-      font-size: 20px;
+      font-size: 28px;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      color: var(--sf-text-strong);
+      font-variant-numeric: tabular-nums;
+    }
+    .share {
+      justify-content: flex-end;
     }
     .bar,
     .mini {
@@ -261,19 +236,20 @@ type Sort = 'recent' | 'title' | 'progress';
       gap: 16px;
       align-items: center;
       flex-wrap: wrap;
-      padding: 14px 16px;
+      padding: 20px 24px;
       border: 1px solid var(--sf-border);
       border-radius: var(--sf-radius);
       background: var(--sf-surface);
     }
     .cover {
-      width: 96px;
-      height: 64px;
+      flex: none;
+      width: 168px;
+      aspect-ratio: 13 / 6;
       object-fit: cover;
-      border-radius: 6px;
+      border-radius: var(--sf-radius-sm);
     }
     .row:hover {
-      border-color: var(--sf-secondary);
+      border-color: var(--sf-text-muted);
     }
     .main {
       flex: 1 1 320px;
@@ -290,11 +266,12 @@ type Sort = 'recent' | 'title' | 'progress';
       text-decoration: none;
     }
     h3 {
-      margin: 6px 0 2px;
-      font-size: 16px;
+      margin: 8px 0 4px;
+      font-size: 19px;
       overflow-wrap: anywhere;
     }
     h3 a {
+      color: inherit;
       text-decoration: none;
     }
     h3 a:hover {
@@ -339,7 +316,6 @@ export class DashboardPage {
   protected readonly filter = signal<Filter>('ALL');
   protected readonly query = signal('');
   protected readonly sort = signal<Sort>('recent');
-  protected readonly showTrailer = signal(this.readTrailer());
 
   protected readonly counts = computed(() => {
     const list = this.projects();
@@ -407,25 +383,7 @@ export class DashboardPage {
     return `수동 ${manual}% · 에이전트 ${100 - manual}%`;
   }
 
-  /** 지금 이어서 할 일. 판단은 백엔드가 준 상태만 보고 합니다. */
-  protected next(p: Project): { label: string; link: unknown[] } {
-    const base = ['/projects', p.id];
-    switch (p.status) {
-      case 'BIBLE_DRAFT':
-        return { label: 'Bible 작성', link: [...base, 'bible'] };
-      case 'BIBLE_CONFIRMED':
-      case 'OUTLINE_DRAFT':
-        return { label: 'Outline 작성', link: [...base, 'outline'] };
-      case 'OUTLINE_CONFIRMED':
-        return { label: '첫 챕터 생성', link: [...base, 'chapters'] };
-      case 'CHAPTER_GENERATING':
-        return { label: '생성 확인', link: [...base, 'chapters'] };
-      case 'CHAPTER_REVIEW':
-        return { label: `${p.confirmedChapters + 1}장 검토`, link: [...base, 'chapters'] };
-      default:
-        return p.workId ? { label: '작품 보기', link: ['/works', p.workId] } : { label: '게시하기', link: [...base, 'publish'] };
-    }
-  }
+  protected readonly next = nextStep;
 
   /** 챕터 단계 전에는 파이프라인 단계, 이후에는 확정 챕터 비율로 진행률을 보여줍니다. */
   protected progress(p: Project): number {
@@ -434,15 +392,6 @@ export class DashboardPage {
       return 40 + (60 * p.confirmedChapters) / p.totalChapters;
     }
     return (40 * stageIndex(p.status)) / (PIPELINE_STAGES.length - 3);
-  }
-
-  protected setTrailer(open: boolean): void {
-    this.showTrailer.set(open);
-    try {
-      localStorage.setItem('storyforge.trailer', open ? 'open' : 'closed');
-    } catch {
-      /* 저장소를 쓸 수 없으면 이번 화면에서만 유지합니다. */
-    }
   }
 
   protected openCreate(): void {
@@ -456,14 +405,6 @@ export class DashboardPage {
           error: (e) => this.snack.open(errorMessage(e), '닫기', { duration: 4000 }),
         });
       });
-  }
-
-  private readTrailer(): boolean {
-    try {
-      return localStorage.getItem('storyforge.trailer') !== 'closed';
-    } catch {
-      return true;
-    }
   }
 
   private load(): void {

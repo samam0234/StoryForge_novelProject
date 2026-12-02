@@ -72,7 +72,7 @@ import { WorkCardComponent } from '../../shared/components/work-card/work-card.c
   styles: `
     h1 {
       margin: 0 0 4px;
-      font-size: 24px;
+      font-size: 30px;
     }
     h2 {
       font-size: 18px;
@@ -91,7 +91,6 @@ import { WorkCardComponent } from '../../shared/components/work-card/work-card.c
       gap: 12px;
       padding: 14px;
       border: 1px solid var(--sf-border);
-      border-left: 4px solid var(--sf-accent);
       border-radius: var(--sf-radius);
       background: var(--sf-surface);
     }

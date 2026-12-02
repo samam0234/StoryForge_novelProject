@@ -52,14 +52,10 @@ import { Component, signal } from '@angular/core';
       position: relative;
       height: 220px;
       overflow: hidden;
-      border: 1px solid color-mix(in srgb, var(--sf-accent) 45%, var(--sf-border));
-      border-radius: var(--sf-radius);
-      background:
-        radial-gradient(420px 180px at 12% 110%, rgb(46 117 182 / 0.55), transparent 70%),
-        radial-gradient(320px 160px at 100% 0%, rgb(232 168 56 / 0.32), transparent 68%),
-        #101820;
-      color: #e7eef6;
-      box-shadow: var(--sf-shadow);
+      border: 1px solid var(--sf-border);
+      border-radius: 16px;
+      background: var(--sf-surface);
+      color: var(--sf-text-strong);
     }
     .beat {
       position: absolute;
@@ -77,9 +73,9 @@ import { Component, signal } from '@angular/core';
     .beat:nth-child(4) { animation-delay: 9.6s; }
     .beat:nth-child(5) { animation-delay: 12.8s; }
     .copy { display: grid; gap: 4px; }
-    .copy span { color: var(--sf-accent); font-size: 12px; letter-spacing: 0.14em; }
+    .copy span { color: var(--sf-text-muted); font-size: 14px; }
     .copy strong { font-size: 28px; letter-spacing: -0.04em; }
-    .copy em { color: #a9b7c6; font-style: normal; font-size: 14px; }
+    .copy em { color: var(--sf-text-muted); font-style: normal; font-size: 14px; }
     .visual { display: grid; gap: 8px; align-content: center; min-height: 120px; }
     .bible { grid-template-columns: 1fr 1fr; }
     .bible i, .outline i, .book i {
@@ -87,8 +83,7 @@ import { Component, signal } from '@angular/core';
       place-items: center;
       min-height: 72px;
       border-radius: 12px;
-      background: rgb(255 255 255 / 0.08);
-      border: 1px solid rgb(232 168 56 / 0.45);
+      background: var(--sf-surface-2);
       font-style: normal;
       animation: rise 3s ease both;
     }
@@ -99,7 +94,7 @@ import { Component, signal } from '@angular/core';
       display: block;
       height: 14px;
       border-radius: 7px;
-      background: linear-gradient(90deg, var(--sf-accent), var(--sf-secondary));
+      background: var(--sf-secondary);
       transform-origin: left center;
       animation: write 2.2s ease both;
     }
@@ -111,7 +106,7 @@ import { Component, signal } from '@angular/core';
       width: 84px;
       height: 84px;
       border-radius: 50%;
-      border: 3px solid var(--sf-accent);
+      border: 3px solid var(--sf-secondary);
       animation: rise 2s ease both;
     }
     .review i::after {
@@ -120,34 +115,34 @@ import { Component, signal } from '@angular/core';
       width: 28px;
       height: 14px;
       margin: 28px auto 0;
-      border-left: 4px solid var(--sf-accent);
-      border-bottom: 4px solid var(--sf-accent);
+      border-left: 4px solid var(--sf-secondary);
+      border-bottom: 4px solid var(--sf-secondary);
       transform: rotate(-45deg);
     }
     .book { grid-template-columns: 18px 1fr; }
-    .book i:first-child { min-height: 110px; background: var(--sf-accent); }
+    .book i:first-child { min-height: 110px; background: var(--sf-secondary); }
     .rail {
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
       height: 3px;
-      background: rgb(255 255 255 / 0.12);
+      background: var(--sf-surface-2);
     }
     .rail::after {
       content: "";
       display: block;
       height: 100%;
-      background: var(--sf-accent);
+      background: var(--sf-text-muted);
       transform-origin: left center;
       animation: fill 16s linear infinite;
     }
     .controls { display: flex; gap: 8px; }
     button {
-      border: 1px solid var(--sf-border);
-      border-radius: 999px;
-      background: var(--sf-surface);
-      color: var(--sf-text);
+      border: 0;
+      border-radius: var(--sf-radius-sm);
+      background: transparent;
+      color: var(--sf-text-muted);
       font: inherit;
       font-size: 13px;
       padding: 4px 12px;

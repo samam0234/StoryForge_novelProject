@@ -199,13 +199,7 @@ import { ReportDialog, ReportDialogData } from '../moderation/report.dialog';
       gap: 20px;
       align-items: flex-start;
       flex-wrap: wrap;
-      padding: 20px;
-      border: 1px solid var(--sf-border);
-      border-radius: var(--sf-radius);
-      background:
-        linear-gradient(135deg, color-mix(in srgb, var(--sf-secondary) 14%, transparent), transparent 42%),
-        var(--sf-surface);
-      box-shadow: var(--sf-shadow);
+      padding-bottom: 8px;
     }
     .avatar {
       width: 72px;
@@ -224,7 +218,7 @@ import { ReportDialog, ReportDialogData } from '../moderation/report.dialog';
     }
     h1 {
       margin: 0;
-      font-size: 24px;
+      font-size: 30px;
       overflow-wrap: anywhere;
     }
     .suspended {
@@ -339,7 +333,6 @@ import { ReportDialog, ReportDialogData } from '../moderation/report.dialog';
     }
     .badges li.earned {
       opacity: 1;
-      border-left: 4px solid var(--sf-accent);
     }
     .badge-icon {
       flex: none;

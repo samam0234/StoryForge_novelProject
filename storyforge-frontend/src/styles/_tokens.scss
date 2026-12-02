@@ -5,15 +5,17 @@
   --sf-secondary: #2e75b6;
   --sf-accent: #e8a838;
 
-  --sf-bg: light-dark(#f4f7fb, #0e141c);
-  --sf-surface: light-dark(#ffffff, #182230);
-  --sf-surface-2: light-dark(#eef3f8, #223044);
-  --sf-text: light-dark(#142033, #e7eef6);
-  --sf-text-muted: light-dark(#5c6b7a, #a9b7c6);
-  --sf-border: light-dark(#d5e0ea, #2c3d52);
+  // 배경과 면은 무채색입니다. 색은 강조가 필요한 곳에만 씁니다 (docs/trainings/2026-12-03_visual-refresh.md).
+  --sf-bg: light-dark(#f8f9fa, #121212);
+  --sf-surface: light-dark(#ffffff, #1e1e1e);
+  --sf-surface-2: light-dark(#eef0f2, #2a2a2a);
+  --sf-text: light-dark(#1a1a1a, #e0e0e0);
+  --sf-text-strong: light-dark(#0d0d0d, #fafafa);
+  --sf-text-muted: light-dark(#5f666d, #a3a6aa);
+  --sf-border: light-dark(#e3e6e9, #303030);
 
-  // 다크 배경에서 딥 블루 대비가 낮아 Secondary로 강조합니다.
-  --sf-emphasis: light-dark(var(--sf-primary), var(--sf-secondary));
+  // 링크와 선택 표시. 다크 배경에서는 딥 블루 대비가 낮아 밝은 톤을 씁니다.
+  --sf-emphasis: light-dark(var(--sf-primary), #8fbcea);
 
   --sf-severity-high: light-dark(#c62828, #ef9a9a);
   --sf-severity-medium: light-dark(#b26a00, #e8a838);
@@ -32,8 +34,10 @@
   --sf-series-7: light-dark(#6250d6, #9085e9);
   --sf-series-8: light-dark(#e34948, #e66767);
 
-  --sf-font: 'Pretendard', 'Noto Sans KR', system-ui, sans-serif;
-  --sf-radius: 16px;
-  --sf-shadow: 0 16px 40px light-dark(rgb(31 78 121 / 0.08), rgb(0 0 0 / 0.35));
-  --sf-glow: 0 0 0 1px color-mix(in srgb, var(--sf-accent) 35%, transparent);
+  // CDN이 주는 가변 글꼴의 이름은 'Pretendard Variable'입니다.
+  --sf-font: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', system-ui, sans-serif;
+  --sf-radius: 12px;
+  --sf-radius-sm: 8px;
+  // 떠 있는 요소(메뉴, 가이드 패널)에만 씁니다. 카드에는 그림자를 넣지 않습니다.
+  --sf-shadow: 0 12px 32px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.5));
 }
