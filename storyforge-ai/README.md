@@ -8,7 +8,7 @@ StoryForge의 **AI 서비스**입니다. 프롬프트를 조립하고, 언어 �
 | **주소** | `http://127.0.0.1:8001` — **내부 전용** |
 | **호출하는 곳** | Spring Boot([storyforge-backend](../storyforge-backend/README.md))만. 브라우저는 접속하지 않습니다 |
 | **언어 모델** | `mock`(기본, 키 불필요) · Ollama `gemma4:e4b` · Anthropic `claude-*` |
-| **테스트** | pytest 77건 + Pyright. 실제 모델을 호출하지 않습니다 |
+| **테스트** | pytest 82건 + Pyright. 실제 모델을 호출하지 않습니다 |
 
 이 서비스는 **아무것도 확정하지 않습니다.** 인증도, DB도, 프로젝트 상태도 없습니다. 받은 컨텍스트로 결과를 만들어 돌려줄 뿐이고, 저장과 승인은 Spring Boot와 사용자가 합니다. 인증이 없으므로 **절대 외부에 열지 않습니다.**
 
@@ -265,7 +265,7 @@ api/v1 → services/orchestration (AiTaskOrchestrator) → 개별 서비스 → 
 
 ```bash
 .venv/Scripts/python -m pip install -r requirements-dev.txt
-.venv/Scripts/python -m pytest -q          # 77건
+.venv/Scripts/python -m pytest -q          # 82건
 .venv/Scripts/pyright --project ..         # 오류 0, 경고 0
 ```
 
