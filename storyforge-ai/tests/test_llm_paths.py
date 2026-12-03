@@ -119,7 +119,8 @@ def test_creative_brief_form_and_future_outline_reach_generation(use_llm):
         assert "event: done" in response.read().decode()
     for expected in ("초능력 없이 추리", "SHORT", "판타지", "마지막 증언", "열쇠를 건넸다"):
         assert expected in llm.prompts[0]
-    assert len(llm.prompts) == 2
+    assert len(llm.prompts) == 3  # 본문, 짧은 초안 보강, 요약과 Continuity 공동 분석
+    assert "본문 한서윤이 걸었다." in llm.prompts[1]
 
 
 def test_blank_combined_summary_cannot_complete_generation(use_llm):
@@ -169,7 +170,7 @@ def test_project_model_is_used_for_every_llm_call(use_llm):
     context = {**CONTEXT, "project": {**PROJECT, "model": "claude-sonnet-5-5"}}
     with use_llm(llm).stream("POST", "/internal/generate/chapter", json=context) as res:
         res.read()
-    assert llm.models == ["claude-sonnet-5-5"] * 2  # 본문, 요약과 Continuity 공동 분석
+    assert llm.models == ["claude-sonnet-5-5"] * 3  # 본문, 짧은 초안 보강, 요약과 Continuity 공동 분석
 
 
 def test_default_tone_reaches_bible_prompt(use_llm):

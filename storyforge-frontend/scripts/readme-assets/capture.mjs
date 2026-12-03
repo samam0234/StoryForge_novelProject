@@ -70,6 +70,13 @@ export async function capture(browser) {
   }
   const tab = (label) => async (p) => { await p.getByRole('tab', { name: label }).first().click(); };
 
+  // ───────── 메인 페이지 (로그인 전) ─────────
+  log('· 메인 페이지');
+  const guestCtx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1.5, locale: 'ko-KR' });
+  // 첫 화면의 순서 상자가 켜진 시점에 찍도록 기다립니다.
+  await snap(await guestCtx.newPage(), 'home', { url: '/', ready: 'sf-idea-flow', ms: 5200 });
+  await guestCtx.close();
+
   // ───────── 작가 화면 (서하린) ─────────
   log('· 작가 화면');
   const ctx = await userContext(browser, `haerin@${DOMAIN}`);

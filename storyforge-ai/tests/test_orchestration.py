@@ -24,7 +24,7 @@ def test_entrypoints_share_app_and_factory_preserves_unique_contract():
     assert len(actual) == len(set(actual))
     assert set(actual) == {("GET", "/health"), *( ("POST", path) for path in (
         "/internal/generate/bible", "/internal/generate/outline", "/internal/generate/chapter",
-        "/internal/generate/review", "/internal/generate/complete",
+        "/internal/generate/review", "/internal/generate/complete", "/internal/generate/revise",
         "/internal/package/continuity", "/internal/guide/chat"))}
     assert actual == operations(main.app)
     identifiers = [operation["operationId"] for methods in other.openapi()["paths"].values()
