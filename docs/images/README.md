@@ -29,9 +29,9 @@ GitHub README는 저장소 안의 mp4를 문서 안에서 바로 재생하지 �
 - **실제 동작:** 화면, 그래프, Continuity 점수와 이슈(규칙 검사), 패키지 검사, 신고 처리 화면은 실제 앱이 그 데이터로 그린 것입니다. 다만 활동 잔디와 조회수가 자연스럽게 보이도록 **데모 DB에서만** 활동 날짜를 최근 300일에 흩뿌리고 조회수를 조정했습니다([seed.mjs](../../storyforge-frontend/scripts/readme-assets/seed.mjs)의 `spreadDates`).
 - **URL 표시:** 창 틀의 주소는 로컬 개발 주소(`localhost:4200`, `localhost:4201`) 그대로입니다. 공개 배포된 서비스가 아닙니다.
 
-## 지금 상태 (2026-12-03)
+## 지금 상태 (2026-12-08)
 
-`screens/*.png`와 `hero.png`는 새 디자인으로 다시 찍었고 `screens/home.png`를 추가했습니다. `demo/`의 GIF·MP4·포스터는 ffmpeg 실행이 허용되지 않아 **이전 디자인 그대로**입니다. ffmpeg를 준비한 뒤 빈 데모 DB에서 시드하고 `capture`를 `ONLY` 없이 실행하고 `brand hero poster`를 돌리면 갱신됩니다.
+`screens/*.png`, `hero.png`, `social-preview.png`, `demo/`의 GIF·MP4·포스터를 빈 데모 DB와 mock 생성기로 다시 만들었습니다. 실제 모델의 문장 품질을 보여 주는 자료는 아닙니다.
 
 ## 다시 만들기
 
