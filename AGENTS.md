@@ -37,6 +37,7 @@
 - `git merge --no-ff`만 사용합니다. 메시지: `merge: feature/xxx into develop (no-ff)`
 - `develop`을 거치지 않고 `main`에 병합하지 않습니다.
 - **`main` 병합·반영은 사용자의 직접 명령이 있을 때만** 합니다.
+- **GitHub push는 `main`과 `develop`만** 합니다. 작업 브랜치는 push하지 않습니다.
 - **브랜치를 임의로 만들지 않습니다.** 현재 지정 브랜치는 `main`, `develop`, 작업 브랜치 `feature/auth` 1개입니다.
 - **병합은 사용자가 요청할 때만** 합니다.
 - force-push는 명시적 요청이 있을 때만 합니다.

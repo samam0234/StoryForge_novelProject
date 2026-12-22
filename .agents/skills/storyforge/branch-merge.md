@@ -42,4 +42,5 @@ feature/* ──(--no-ff)──▶ develop ──(--no-ff)──▶ main
 - 일상 기능을 `develop`에 직접 커밋
 - feature끼리 장기 병합
 - force-push (명시적 요청 제외)
+- `main`, `develop` 이외 브랜치의 push
 - `.env` 시크릿 커밋
