@@ -34,6 +34,13 @@ feature/* ──(--no-ff)──▶ develop ──(--no-ff)──▶ main
    git merge --no-ff feature/xxx -m "merge: feature/xxx into develop (no-ff)"
    ```
 4. `main` 병합은 **사용자의 직접 명령이 있을 때만**, `develop`을 거친 뒤에 합니다.
+   ```
+   git checkout main
+   git merge --no-ff develop -m "merge: develop into main (no-ff)"
+   ```
+5. `git push origin develop main`으로 두 브랜치만 올리고, 작업 브랜치로 돌아와 CI 결과를 확인합니다.
+
+Claude Code는 상시 허가에 따라 검증을 통과한 작업의 3~5단계를 요청 없이 진행합니다. 조건은 정본 "Claude Code 상시 허가"에 있습니다.
 
 ## 금지 사항
 
