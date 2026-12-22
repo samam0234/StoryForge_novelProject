@@ -19,8 +19,10 @@ class RepetitionGuard:
             if len(normalized) < 40:
                 continue
             self.sentences[normalized] += 1
-            # 긴 문장이 두 번째 나오면 루프로 보고 생성을 멈춥니다.
-            if self.sentences[normalized] >= 2:
+            # 뒤 구간이 앞 문장을 한두 번 되풀이한 것은 drop_repeated_sentences가 지웁니다.
+            # 같은 문장이 세 번 나오거나 되풀이가 쌓이면 루프로 보고 멈춥니다.
+            repeats = sum(count - 1 for count in self.sentences.values())
+            if self.sentences[normalized] >= 3 or repeats >= 4:
                 raise LLMError("같은 긴 문장이 반복되어 생성을 중단했습니다. 장면 목표를 구체화한 뒤 다시 생성하세요.")
         # 문장 구분 없이 반복하는 출력도 제한합니다.
         tail = re.sub(r"\s+", "", self.pending[-2000:])
