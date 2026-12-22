@@ -36,7 +36,7 @@ async def validate(chapters: int, timeout: float):
     stage = "warmup"
     try:
         await asyncio.wait_for(llm.warmup(), timeout)
-        with tempfile.TemporaryDirectory(prefix="storyforge-validation-") as directory:
+        with tempfile.TemporaryDirectory(prefix="storyforge-validation-", ignore_cleanup_errors=True) as directory:
             root = Path(directory)
             shutil.copyfile(Path(__file__).resolve().parents[1] / "data/names.json", root / "names.json")
             bank = CharacterBank(root)
