@@ -38,6 +38,8 @@
 
 2026-11-10 최신 사용자 명령은 진단·문서 수정 후 커밋 → `feature/auth → develop → main`의 `--no-ff` 병합 → 푸시입니다. 이전 브라우저 검증 전 보류를 변경하며 실제 화면 검증은 미완료로 남깁니다. 최신 통합 커밋은 `git log --first-parent develop`과 `git log --first-parent main`에서 확인하고, [진단·검증 범위](../vaildates/diagnostics-integration.md)를 함께 봅니다.
 
+2026-12-22 사용자 명령에 따라 `feature/auth → develop → main` 순서로 `--no-ff` 병합하고, push는 `main`과 `develop`만 합니다. `feature/auth`는 push하지 않습니다.
+
 ## 커밋 기록 목록
 
 최신 기록을 위에 추가합니다.
