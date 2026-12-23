@@ -8,7 +8,7 @@ StoryForge의 **오케스트레이터**입니다. 브라우저가 만나는 유�
 | **주소** | 개발 http://localhost:8080 |
 | **데이터** | PostgreSQL 16, Flyway 마이그레이션 V1~V15 |
 | **호출하는 곳** | FastAPI `http://localhost:8001` (내부 HTTP·SSE·WebSocket), SMTP(선택) |
-| **테스트** | 108건. 통합 테스트는 실제 PostgreSQL과 로컬 SMTP 사용 |
+| **테스트** | 111건. 통합 테스트는 실제 PostgreSQL과 로컬 SMTP 사용 |
 
 핵심 원칙은 하나입니다. **무엇이 확정됐는지는 이 서비스만 결정합니다.** 프로젝트 상태를 바꾸는 코드는 [PipelineStateMachine](src/main/java/com/storyforge/service/orchestration/PipelineStateMachine.java) 한 곳뿐이고, AI 서비스의 결과는 사용자가 승인하기 전까지 Draft입니다.
 
@@ -299,7 +299,7 @@ storyforge-backend/
 ./mvnw test
 ```
 
-- 108건입니다 (2026-11-15). 통합 테스트는 Testcontainers로 **실제 PostgreSQL**을 띄우고, 메일 테스트는 임의 포트의 로컬 SMTP 수신기를 씁니다.
+- 111건입니다 (2026-12-23). 통합 테스트는 Testcontainers로 **실제 PostgreSQL**을 띄우고, 메일 테스트는 임의 포트의 로컬 SMTP 수신기를 씁니다.
 - **Docker가 꺼져 있으면 통합 테스트는 실패가 아니라 건너뜀입니다.** 결과의 `Skipped`가 0인지 꼭 확인하세요.
 - AI는 `StubAiServer`(실제 HTTP·SSE로 내부 API를 흉내 냄)로 대신합니다. 실제 모델을 호출하는 테스트는 넣지 않습니다.
 - 새 엔드포인트를 추가하면 "다른 사용자는 404" 케이스를 함께 추가합니다.

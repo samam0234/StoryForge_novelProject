@@ -499,12 +499,12 @@ npm start          # http://localhost:4201
 
 | 서비스 | 명령 (각 서비스 폴더에서) | 건수 |
 |--------|---------------------------|------|
-| 백엔드 | `./mvnw test` — 통합 테스트는 Docker로 실제 PostgreSQL을 띄웁니다 | 108 |
-| AI 서비스 | `.venv/Scripts/python -m pytest -q`, `.venv/Scripts/pyright --project ..` | 77 |
-| 사용자 웹 | `npx ng test --watch=false`, **`npx ng build`** | 56 |
+| 백엔드 | `./mvnw test` — 통합 테스트는 Docker로 실제 PostgreSQL을 띄웁니다 | 111 |
+| AI 서비스 | `.venv/Scripts/python -m pytest -q`, `.venv/Scripts/pyright --project ..` | 83 |
+| 사용자 웹 | `npx ng test --watch=false`, **`npx ng build`** | 63 |
 | 운영 콘솔 | `npm test`, `npm run build` | 8 |
 
-- 건수는 2026-11-15 로컬 실행 기준입니다. 백엔드는 Docker가 꺼져 있으면 통합 테스트가 실패가 아니라 **건너뜀**으로 표시되므로 결과의 Skipped를 확인하세요.
+- 건수는 2026-12-23 로컬 실행 기준입니다. 백엔드는 Docker가 꺼져 있으면 통합 테스트가 실패가 아니라 **건너뜀**으로 표시되므로 결과의 Skipped를 확인하세요.
 - 사용자 웹은 **빌드까지** 확인합니다. 단위 테스트는 spec이 가져오는 파일만 컴파일하므로 화면 템플릿 오류를 놓칩니다. 실제로 테스트는 통과한 채 빌드가 깨져 `main`까지 올라간 적이 있습니다 ([2026-11-04 일지](docs/find_debug/2026-11-04.md)).
 - AI 테스트는 mock과 가짜 LLM만 씁니다. 실제 모델을 호출하지 않습니다.
 - 브라우저 점검은 전체 스택과 실제 브라우저가 필요해 CI에 넣지 않았습니다. 수동 도구는 [browser-check.mjs](storyforge-frontend/scripts/browser-check.mjs)이고 실행법은 [사용자 웹 README](storyforge-frontend/README.md#브라우저-점검-수동)에 있습니다.
