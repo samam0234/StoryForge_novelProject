@@ -38,6 +38,8 @@ import java.util.stream.Collectors;
 /**
  * 작품 게시와 조회. 승인된 챕터만 게시본에 들어갑니다 (사용자 검토 원칙).
  * 게시본은 프로젝트 파이프라인 상태를 바꾸지 않습니다.
+ * 연결: WorkController, ProjectCommunityController(게시) → 이 클래스. loadVisible은 다른 커뮤니티 서비스의 공통 열람 검사입니다.
+ * 데이터 흐름: Chapter(승인본)·StoryBible·Outline → 복사 → Work·WorkChapter, 변경 이력은 WorkRevision
  */
 @Service
 @Transactional(readOnly = true)
@@ -93,6 +95,7 @@ public class WorkService {
 
     // ───────────── 게시판 ─────────────
 
+    /** 게시판 목록. 모르는 정렬 값은 최신순으로 봅니다. */
     public PageResponse<WorkCard> board(Work.Kind kind, String genre, String q, String sort, int page, int size, Long viewerId) {
         Sort order = SORTS.getOrDefault(sort == null ? "latest" : sort, SORTS.get("latest"));
         Page<Work> result = works.board(kind, genre == null ? "" : genre.strip(), likePattern(q), viewerId == null ? -1L : viewerId,
@@ -110,10 +113,12 @@ public class WorkService {
         return "%" + escaped + "%";
     }
 
+    /** 내 작품 전체 (비공개·숨김 포함) */
     public List<WorkCard> mine(Long userId) {
         return works.findByAuthorIdOrderByUpdatedAtDesc(userId).stream().map(WorkCard::from).toList();
     }
 
+    /** 프로필에 보일 공개 작품 */
     public List<WorkCard> publicWorksOf(Long userId) {
         return works.findByAuthorIdAndVisibilityAndHiddenAtIsNullOrderByPublishedAtDesc(userId, Work.Visibility.PUBLIC).stream()
                 .map(WorkCard::from).toList();
@@ -146,6 +151,10 @@ public class WorkService {
         return work;
     }
 
+    /**
+     * 상세 화면에 필요한 정보를 모읍니다. 작가가 아니면 조회 수를 올립니다.
+     * Bible과 Outline은 보는 사람이 Clone할 수 있는 범위까지만 내려갑니다.
+     */
     @Transactional
     public WorkDetail detail(Long workId, Long viewerId) {
         Work work = loadVisible(workId, viewerId);
@@ -189,6 +198,7 @@ public class WorkService {
         return work.getClonePolicy() == Work.ClonePolicy.WORLD_ONLY ? List.of(WorkClone.Mode.WORLD) : List.of();
     }
 
+    /** 게시된 챕터와 앞뒤 챕터 번호 */
     public WorkChapterResponse chapter(Long workId, int number, Long viewerId) {
         Work work = loadVisible(workId, viewerId);
         List<WorkChapter> list = workChapters.findByWorkIdOrderByNumber(work.getId());
@@ -205,7 +215,10 @@ public class WorkService {
 
     // ───────────── 게시·수정 ─────────────
 
-    /** POST /projects/{id}/publish. 승인된 챕터가 있어야 합니다. 프로젝트 하나에 작품 하나입니다. */
+    /**
+     * POST /projects/{id}/publish. 승인된 챕터가 있어야 합니다. 프로젝트 하나에 작품 하나입니다.
+     * 약관·소유자·승인 챕터·금지 표현을 확인한 뒤 Bible·Outline·본문을 복사합니다.
+     */
     @Transactional
     public WorkCard publish(Long projectId, PublishRequest request, Long userId) {
         if (request.kind() == Work.Kind.PACKAGE) {
@@ -264,6 +277,7 @@ public class WorkService {
         return WorkCard.from(work);
     }
 
+    /** 작품 정보만 바꿉니다. 본문이 그대로라 리비전은 오르지 않습니다. */
     @Transactional
     public WorkCard update(Long workId, UpdateWorkRequest request, Long userId) {
         contentPolicy.check(request.title(), request.synopsis(), request.worldNote());
@@ -281,7 +295,10 @@ public class WorkService {
         return WorkCard.from(work);
     }
 
-    /** 게시본 본문 직접 수정. 프로젝트 원고는 건드리지 않습니다. */
+    /**
+     * 게시본 본문 직접 수정. 프로젝트 원고는 건드리지 않습니다.
+     * 바뀐 글자가 있을 때만 리비전과 작업 기록을 남깁니다.
+     */
     @Transactional
     public WorkChapterResponse editChapter(Long workId, int number, UpdateWorkChapterRequest request, Long userId) {
         contentPolicy.check(request.title(), request.content());
@@ -305,7 +322,10 @@ public class WorkService {
         return chapter(workId, number, userId);
     }
 
-    /** 게시본 편집 중 커서 뒤를 이어서 씁니다. 저장은 하지 않습니다. */
+    /**
+     * 게시본 편집 중 커서 뒤를 이어서 씁니다. 저장은 하지 않습니다.
+     * 연결: AiServiceClient.complete → FastAPI /internal/generate/complete
+     */
     public SuggestionResponse complete(Long workId, int number, CompleteRequest request, Long userId) {
         loadOwned(workId, userId);
         workChapters.findByWorkIdAndNumber(workId, number)
@@ -317,6 +337,7 @@ public class WorkService {
         return new SuggestionResponse(suggestion);
     }
 
+    /** 게시본만 지웁니다. 원본 프로젝트는 남습니다. */
     @Transactional
     public void delete(Long workId, Long userId) {
         works.delete(Objects.requireNonNull(loadOwned(workId, userId)));
@@ -324,6 +345,7 @@ public class WorkService {
 
     // ───────────── 내보내기 ─────────────
 
+    /** 작품을 파일로 만듭니다 (ExportService.render). 패키지는 내려받기를 허용한 구성 작품만 합칩니다. */
     public ExportService.ExportFile export(Long workId, String format, Long viewerId) {
         Work work = loadVisible(workId, viewerId);
         boolean owned = work.getAuthor().getId().equals(viewerId);
@@ -349,6 +371,7 @@ public class WorkService {
         return exports.render(new ExportService.Manuscript(work.getTitle(), work.getAuthor().getDisplayName(), sections), format);
     }
 
+    /** 작품의 챕터를 내보내기용 구역으로 바꿉니다. */
     private List<ExportService.ManuscriptChapter> sectionsOf(Work work, String prefix) {
         return workChapters.findByWorkIdOrderByNumber(work.getId()).stream()
                 .map(c -> new ExportService.ManuscriptChapter(
@@ -358,18 +381,21 @@ public class WorkService {
 
     // ───────────── helpers ─────────────
 
+    /** 게시할 원고에 금지 표현이 있는지 확인합니다. */
     private void checkChapters(List<Chapter> confirmed) {
         for (Chapter chapter : confirmed) {
             contentPolicy.check(chapter.getTitle(), chapter.getContent());
         }
     }
 
+    /** 게시 대상은 사용자가 승인한 챕터뿐입니다. */
     private List<Chapter> confirmedChapters(Long projectId) {
         return chapters.findByProjectIdOrderByNumber(projectId).stream()
                 .filter(c -> c.getStatus() == ChapterStatus.CONFIRMED)
                 .toList();
     }
 
+    /** 프로젝트의 현재 Bible과 Outline을 게시본 스냅샷으로 복사합니다. */
     private void applySource(Work work, Long projectId) {
         BibleSnapshot bible = bibles.find(projectId).map(BibleSnapshot::from).orElse(null);
         List<OutlineChapter> outline = outlines.findByProjectId(projectId)

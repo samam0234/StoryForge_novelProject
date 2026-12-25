@@ -18,7 +18,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** 표지 이미지 파일. 읽기는 공개, 올리기는 로그인 사용자만. */
+/**
+ * 표지 이미지 파일. 읽기는 공개, 올리기는 로그인 사용자만.
+ * 연결: 프론트 image-drop 컴포넌트가 올리고, 받은 url을 프로젝트·작품의 coverUrl로 저장합니다 (ProjectService.httpUrl).
+ * 파일은 서버 실행 폴더의 uploads/에 저장합니다.
+ */
 @RestController
 @RequestMapping("/api/v1/media")
 public class MediaController {
@@ -27,6 +31,7 @@ public class MediaController {
     private static final Set<String> TYPES = Set.of("image/jpeg", "image/png", "image/webp", "image/gif");
     private final Path root = Path.of("uploads").toAbsolutePath().normalize();
 
+    /** 크기와 형식을 확인하고, 원래 파일명 대신 무작위 이름으로 저장합니다. */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, String> upload(@RequestParam("file") MultipartFile file) throws IOException {
@@ -58,6 +63,7 @@ public class MediaController {
         return Map.of("url", "/api/v1/media/" + name);
     }
 
+    /** 저장할 때 만든 이름 형식만 받아 다른 경로의 파일을 읽지 못하게 합니다. */
     @GetMapping("/{name}")
     public ResponseEntity<Resource> read(@PathVariable String name) {
         if (!name.matches("[0-9a-fA-F-]{36}\\.(jpg|png|webp|gif)")) {

@@ -7,11 +7,15 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.List;
 
-/** 패키지 전체 Continuity 검사 결과. 다른 작가의 비공개 설정이 드러날 수 있어 패키지 주인만 봅니다. */
+/**
+ * 패키지 전체 Continuity 검사 결과. 다른 작가의 비공개 설정이 드러날 수 있어 패키지 주인만 봅니다.
+ * 저장·조회: PackageContinuityService
+ */
 @Entity
 @Table(name = "package_report")
 public class PackageReport {
 
+    /** 작품 사이의 설정 충돌 한 건. workTitles는 관련 작품 제목입니다. */
     public record Issue(String type, String description, String severity, List<String> workTitles) {
     }
 

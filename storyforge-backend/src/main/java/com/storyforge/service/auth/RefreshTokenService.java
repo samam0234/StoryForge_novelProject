@@ -20,10 +20,14 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Map;
 
-/** 갱신 토큰은 SHA-256만 저장하고, 한 번 쓰면 폐기한 뒤 새 토큰을 발급합니다. */
+/**
+ * 갱신 토큰은 SHA-256만 저장하고, 한 번 쓰면 폐기한 뒤 새 토큰을 발급합니다.
+ * 연결: TokenService(발급), AuthService(갱신·로그아웃), ProfileService·AccountMailService(비밀번호 변경 시 전체 폐기) → refresh_token 테이블(V15)
+ */
 @Service
 public class RefreshTokenService {
 
+    /** 새로 만든 토큰 원문과 만료 시각. 원문은 이때만 알 수 있습니다. */
     public record Issued(String token, Instant expiresAt) {
     }
 
@@ -38,6 +42,7 @@ public class RefreshTokenService {
         this.properties = properties;
     }
 
+    /** 32바이트 난수 토큰을 만들고 해시를 저장합니다. */
     @Transactional
     public Issued create(AppUser user) {
         byte[] raw = new byte[32];
@@ -80,6 +85,7 @@ public class RefreshTokenService {
         return user;
     }
 
+    /** 로그아웃할 때 토큰 하나를 폐기합니다. */
     @Transactional
     public void revoke(String raw) {
         if (raw == null || raw.isBlank()) {
@@ -89,6 +95,7 @@ public class RefreshTokenService {
                 Timestamp.from(Instant.now()), hash(raw));
     }
 
+    /** 비밀번호가 바뀌면 이 사용자의 모든 기기에서 갱신을 막습니다. */
     @Transactional
     public void revokeAll(Long userId) {
         jdbc.update("update refresh_token set revoked_at = ? where user_id = ? and revoked_at is null",
@@ -103,6 +110,7 @@ public class RefreshTokenService {
         }
     }
 
+    /** JDBC 드라이버가 돌려주는 시각 타입의 차이를 맞춥니다. */
     private static Instant instant(Object value) {
         if (value instanceof Timestamp timestamp) {
             return timestamp.toInstant();

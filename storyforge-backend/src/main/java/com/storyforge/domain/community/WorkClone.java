@@ -7,6 +7,7 @@ import java.time.Instant;
 
 /**
  * Clone 기록. 공유(읽을 링크 전달)와 달리 원본의 창작 자료를 내 프로젝트로 가져온 파생 기록입니다.
+ * 저장: CloneService.cloneWork. projectId는 복제로 만든 프로젝트, revision은 복제 당시 원본 리비전입니다.
  */
 @Entity
 @Table(name = "work_clone")

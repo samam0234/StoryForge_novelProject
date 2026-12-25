@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
-/** 프로젝트에 초대된 공동 창작자. 주인은 이 표에 넣지 않고 project.owner_id로 둡니다. */
+/**
+ * 프로젝트에 초대된 공동 창작자. 주인은 이 표에 넣지 않고 project.owner_id로 둡니다.
+ * 다루는 곳: CollaborationService. ACCEPTED일 때만 ProjectAccess.canRead를 통과합니다.
+ */
 @Entity
 @Table(name = "project_collaborator")
 public class ProjectCollaborator {

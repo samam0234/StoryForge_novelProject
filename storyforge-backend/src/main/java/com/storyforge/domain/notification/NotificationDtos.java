@@ -2,6 +2,7 @@ package com.storyforge.domain.notification;
 
 import java.time.Instant;
 
+/** 알림 API 응답. 사용: NotificationController, NotificationService */
 public final class NotificationDtos {
 
     private NotificationDtos() {
