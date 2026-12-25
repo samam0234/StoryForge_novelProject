@@ -5,13 +5,17 @@ export type ThemeMode = 'dark' | 'light';
 
 const STORAGE_KEY = 'storyforge.theme';
 
-/** Light / Dark 토글. 다크 모드가 기본입니다 (기획서 §9.1). */
+/**
+ * Light / Dark 토글. 다크 모드가 기본입니다 (기획서 §9.1).
+ * 연결: ShellComponent의 테마 버튼 → 이 클래스 → html의 color-scheme → src/styles/_tokens.scss의 light-dark() 색
+ */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly document = inject(DOCUMENT);
   readonly mode = signal<ThemeMode>(this.restore());
 
   constructor() {
+    // 모드가 바뀔 때마다 화면에 적용하고 브라우저에 저장합니다.
     effect(() => {
       const mode = this.mode();
       this.document.documentElement.style.colorScheme = mode;

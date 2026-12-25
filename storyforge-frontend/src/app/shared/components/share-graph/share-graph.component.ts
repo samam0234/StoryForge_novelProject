@@ -3,6 +3,7 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SHARE_CHANNELS, ShareChannel, ShareGraph, labelOf } from '../../../core/models/community';
 
+// 줄 높이, 위 여백, 그림 폭(px)과 따로 보여 줄 최대 유저 수
 const ROW = 34;
 const TOP = 8;
 const WIDTH = 640;
@@ -19,6 +20,7 @@ interface Node {
 /**
  * 공유 그래프: 왼쪽 유저 → 오른쪽 채널로 이어지는 선(굵을수록 많이 공유)과, 누가 어디에 공유했는지 표.
  * 채널 색은 순위가 아니라 채널에 고정합니다.
+ * 연결: WorkDetailPage의 공유 그래프 탭 → 이 컴포넌트. 기록은 ShareDialog로 공유할 때 생깁니다.
  */
 @Component({
   selector: 'sf-share-graph',
@@ -128,6 +130,7 @@ export class ShareGraphComponent {
   readonly graph = input.required<ShareGraph>();
   protected readonly width = WIDTH;
 
+  // 많이 공유한 순서의 유저
   private readonly topUsers = computed(() => {
     const counts = new Map<number, { label: string; count: number }>();
     for (const s of this.graph().items) {
@@ -140,6 +143,7 @@ export class ShareGraphComponent {
 
   protected readonly hiddenUsers = computed(() => Math.max(0, this.topUsers().length - MAX_USERS));
 
+  // 왼쪽 점. 최대 수를 넘는 유저는 "그 외" 하나로 묶습니다.
   protected readonly users = computed<Node[]>(() => {
     const top = this.topUsers();
     const shown = top.slice(0, MAX_USERS).map(([id, e], i) => ({
@@ -156,6 +160,7 @@ export class ShareGraphComponent {
     return shown;
   });
 
+  // 오른쪽 점. 공유가 있었던 채널만 정해진 순서로 놓습니다.
   protected readonly channels = computed<Node[]>(() => {
     const counts = new Map<ShareChannel, number>();
     for (const s of this.graph().items) counts.set(s.channel, (counts.get(s.channel) ?? 0) + 1);
@@ -170,6 +175,7 @@ export class ShareGraphComponent {
 
   protected readonly height = computed(() => TOP * 2 + ROW * Math.max(this.users().length, this.channels().length, 1));
 
+  // 유저와 채널 사이의 선. 같은 조합의 횟수만큼 굵어집니다.
   protected readonly lines = computed(() => {
     const users = new Map(this.users().map((u) => [u.key, u]));
     const channels = new Map(this.channels().map((c) => [c.key, c]));
@@ -204,6 +210,7 @@ function truncate(s: string): string {
   return s.length > 12 ? `${s.slice(0, 11)}…` : s;
 }
 
+/** 채널마다 고정된 색 → src/styles/_tokens.scss의 --sf-series-* */
 function channelColor(c: ShareChannel): string {
   return `var(--sf-series-${SHARE_CHANNELS.findIndex((o) => o.value === c) + 1})`;
 }

@@ -13,13 +13,17 @@ import { errorMessage } from '../../core/api/storyforge-api.service';
 import { GENRES, WorkCard, WorkKind } from '../../core/models/community';
 import { WorkCardComponent } from '../../shared/components/work-card/work-card.component';
 
+// 주소의 kind → 서버의 작품 종류와 화면 문구
 const BOARDS: Record<string, { kind: WorkKind; title: string; hint: string }> = {
   long: { kind: 'LONG', title: '롱품', hint: '장편 소설. 읽고, 추천하고, 세계관이나 원고를 Clone해 이어 쓸 수 있습니다.' },
   short: { kind: 'SHORT', title: '숏품', hint: '단편 소설. 짧게 읽고 가볍게 파생시켜 보세요.' },
   package: { kind: 'PACKAGE', title: '패키지포지', hint: '단독 작품을 묶은 통합본. 유니버스, 옴니버스, 사가 등으로 연결된 세계를 읽습니다.' },
 };
 
-/** 롱품, 숏품, 패키지포지 게시판 */
+/**
+ * 롱품, 숏품, 패키지포지 게시판
+ * 연결: /board/:kind → 이 화면 → CommunityApi.board → WorkController. 카드(WorkCardComponent)를 누르면 WorkDetailPage로 갑니다.
+ */
 @Component({
   selector: 'sf-board-page',
   imports: [
@@ -140,6 +144,7 @@ export class BoardPage {
   protected q = '';
 
   constructor() {
+    // 종류·장르·검색어·정렬·페이지 중 하나라도 바뀌면 목록을 다시 읽습니다.
     effect(() => {
       const kind = this.board().kind;
       const request = { kind, genre: this.genre(), q: this.query(), sort: this.sort(), page: this.page(), size: 20 };
@@ -159,6 +164,7 @@ export class BoardPage {
     });
   }
 
+  /** 검색어나 조건을 바꾸면 첫 페이지부터 다시 봅니다. 입력 중에는 요청하지 않습니다. */
   protected search(): void {
     this.page.set(0);
     this.query.set(this.q.trim());

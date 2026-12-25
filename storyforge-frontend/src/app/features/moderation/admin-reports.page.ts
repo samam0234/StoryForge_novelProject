@@ -15,7 +15,10 @@ import { REPORT_REASONS, ReportAction, ReportReason, ReportStatus, ReportView, l
 
 const TARGET_LABEL = { WORK: '작품', POST: '게시글', COMMENT: '댓글', USER: '사용자' } as const;
 
-/** 관리자 신고 처리. 숨김은 복원할 수 있고, 처리 결과는 작성자와 신고자에게 알립니다. */
+/**
+ * 관리자 신고 처리. 숨김은 복원할 수 있고, 처리 결과는 작성자와 신고자에게 알립니다.
+ * 연결: /admin(adminGuard) → 이 화면 → CommunityApi.adminReports·decideReport → ModerationController
+ */
 @Component({
   selector: 'sf-admin-reports-page',
   imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatPaginatorModule],
@@ -187,6 +190,7 @@ export class AdminReportsPage {
 
   constructor() {
     effect(() => {
+      // reload 값은 처리한 뒤 목록을 다시 읽게 하는 신호입니다.
       this.reload();
       this.api.adminReports(this.status(), this.page()).subscribe({
         next: (r) => {
@@ -212,6 +216,7 @@ export class AdminReportsPage {
     this.page.set(e.pageIndex);
   }
 
+  /** 숨김·복원·기각·정지·정지 해제. 계정 정지는 한 번 더 확인합니다. */
   protected decide(r: ReportView, action: ReportAction): void {
     if (action === 'SUSPEND' && !confirm(`${r.target.author?.displayName}님의 계정을 정지할까요? 글쓰기와 로그인이 막힙니다.`)) return;
     this.busy.set(true);

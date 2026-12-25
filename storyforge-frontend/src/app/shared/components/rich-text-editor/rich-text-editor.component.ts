@@ -23,6 +23,7 @@ import StarterKit from '@tiptap/starter-kit';
 
 const quoteMarkKey = new PluginKey<DecorationSet>('sfQuoteMark');
 
+// 인용문 강조 표시. 화면에만 칠하고 본문(Markdown)에는 남기지 않습니다. 글을 고치면 위치도 따라 옮깁니다.
 const quoteMark = Extension.create({
   name: 'quoteMark',
   addProseMirrorPlugins() {
@@ -56,6 +57,7 @@ interface ToolbarItem {
 /**
  * TipTap 리치 텍스트 에디터 (기획서 §9.2). 입출력 형식은 Markdown입니다.
  * 저장 형식을 Markdown으로 정한 이유는 docs/trainings/2026-11-02_chapter-content-markdown.md를 보세요.
+ * 연결: ChapterWorkspacePage(원고 편집), WorkEditPage(게시본 편집), WorkDetailPage(읽기 전용) → 이 컴포넌트
  */
 @Component({
   selector: 'sf-rich-text-editor',
@@ -142,6 +144,7 @@ export class RichTextEditorComponent {
 
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
   private editor?: Editor;
+  // 편집기가 마지막으로 내보내거나 받은 값. 내가 낸 값이 입력으로 되돌아올 때 다시 채우지 않게 합니다.
   private lastMarkdown = '';
   /** 선택 위치가 바뀔 때 툴바 활성 표시를 다시 계산하기 위한 값 */
   protected readonly revision = signal(0);
@@ -172,6 +175,7 @@ export class RichTextEditorComponent {
   ];
 
   constructor() {
+    // TipTap은 실제 화면 요소가 있어야 하므로 첫 렌더링 뒤에 만듭니다.
     afterNextRender(() => this.create());
     inject(DestroyRef).onDestroy(() => this.editor?.destroy());
 
@@ -198,6 +202,7 @@ export class RichTextEditorComponent {
     const editor = this.editor;
     const needle = quote.trim();
     if (!editor || needle.length < 2) return false;
+    // 전체 인용문을 못 찾으면 그중 가장 긴 줄로 다시 찾습니다.
     const found = locate(editor.state.doc, needle) ?? locate(editor.state.doc, longestLine(needle));
     if (!found) return false;
     const deco = DecorationSet.create(editor.state.doc, found.marks);
@@ -211,6 +216,7 @@ export class RichTextEditorComponent {
     return true;
   }
 
+  /** TipTap 편집기를 만들고, 사용자가 고칠 때마다 Markdown을 valueChange로 내보냅니다. */
   private create(): void {
     this.lastMarkdown = this.value();
     this.editor = new Editor({
@@ -228,6 +234,7 @@ export class RichTextEditorComponent {
   }
 }
 
+/** 여러 줄 인용문에서 8자 이상인 가장 긴 줄 */
 function longestLine(quote: string): string {
   return quote
     .split(/\n+/)
@@ -236,6 +243,7 @@ function longestLine(quote: string): string {
     .sort((a, b) => b.length - a.length)[0] ?? '';
 }
 
+/** 본문의 글자 조각을 이어 붙여 인용문을 찾고, 문서 안의 위치로 되돌립니다. 굵게 등으로 나뉜 글도 찾습니다. */
 function locate(doc: ProseNode, quote: string): { from: number; to: number; marks: Decoration[] } | null {
   if (!quote) return null;
   let cursor = 0;

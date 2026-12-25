@@ -16,7 +16,10 @@ export interface ShareDialogData {
   title: string;
 }
 
-/** 공유: 어디에 공유하는지 고르면 전용 링크를 만들고 공유 그래프에 남깁니다. */
+/**
+ * 공유: 어디에 공유하는지 고르면 전용 링크를 만들고 공유 그래프에 남깁니다.
+ * 연결: WorkDetailPage.openShare → 이 창 → CommunityApi.share → WorkController. 링크의 s 값이 방문 추적 토큰입니다.
+ */
 @Component({
   selector: 'sf-share-dialog',
   imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
@@ -80,6 +83,7 @@ export class ShareDialog {
     return SHARE_CHANNELS.find((c) => c.value === this.channel)?.label ?? '';
   }
 
+  /** 공유 기록을 남기고, 받은 토큰으로 전용 링크를 만듭니다. */
   protected create(): void {
     this.busy.set(true);
     this.api.share(this.data.workId, { channel: this.channel, target: this.target.trim() || null }).subscribe({
@@ -104,6 +108,7 @@ export class ShareDialog {
   }
 }
 
+/** X·Facebook·이메일은 공유 창 주소를 만듭니다. 나머지는 링크를 직접 복사합니다(null). */
 function intentUrl(channel: ShareChannel, url: string, title: string): string | null {
   const u = encodeURIComponent(url);
   const t = encodeURIComponent(title);

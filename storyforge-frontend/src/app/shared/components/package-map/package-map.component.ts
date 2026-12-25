@@ -1,11 +1,15 @@
 import { Component, computed, input } from '@angular/core';
 import { LINK_TYPES, LinkType, PackageItemView, PackageLinkView, labelOf } from '../../../core/models/community';
 
+// 그림 크기, 원의 반지름, 점의 반지름(px)
 const SIZE = 680;
 const R = 190;
 const NODE_R = 9;
 
-/** 패키지 세계관 지도: 작품을 원형으로 놓고 연결을 선으로 잇습니다. 독서 순서대로 시계 방향입니다. */
+/**
+ * 패키지 세계관 지도: 작품을 원형으로 놓고 연결을 선으로 잇습니다. 독서 순서대로 시계 방향입니다.
+ * 연결: WorkDetailPage(패키지 읽기), PackageForgePage(편집) → 이 컴포넌트
+ */
 @Component({
   selector: 'sf-package-map',
   template: `
@@ -86,6 +90,7 @@ export class PackageMapComponent {
   protected readonly size = SIZE;
   protected readonly nodeR = NODE_R;
 
+  // 첫 작품을 맨 위(12시)에 두고 시계 방향으로 놓습니다. 제목은 점 바깥쪽에 붙입니다.
   protected readonly nodes = computed(() => {
     const items = this.items();
     const c = SIZE / 2;
@@ -108,6 +113,7 @@ export class PackageMapComponent {
     });
   });
 
+  // 작품 사이의 연결선. 점과 겹치지 않도록 양 끝을 조금 줄입니다.
   protected readonly edges = computed(() => {
     const byId = new Map(this.nodes().map((n) => [n.id, n]));
     return this.links().flatMap((l) => {

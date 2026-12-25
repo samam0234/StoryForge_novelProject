@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { diffWordsWithSpace } from 'diff';
 
+/** 버전 하나. text는 비교용 글, payload는 불러올 때 돌려줄 원래 값입니다. */
 export interface VersionEntry<T = unknown> {
   version: number;
   /** 예: "AI 생성", "직접 수정" */
@@ -27,6 +28,7 @@ export interface VersionHistoryData<T = unknown> {
 /**
  * 버전 비교 (기획서 §6.1 버전 관리, §6.4 생성 히스토리 및 Diff).
  * 불러오기는 편집기에 채우기만 합니다. 저장은 사용자가 합니다. 닫을 때 선택한 항목의 payload를 돌려줍니다.
+ * 연결: StoryBiblePage.openHistory, ChapterWorkspacePage.openHistory → 이 창 → 고른 버전을 연 화면에 돌려줌
  */
 @Component({
   selector: 'sf-version-history-dialog',
@@ -114,6 +116,7 @@ export class VersionHistoryDialog {
 
   private readonly from = computed(() => this.find(this.fromVersion()));
   protected readonly to = computed(() => this.find(this.toVersion()));
+  // 두 버전을 단어 단위로 비교한 결과
   protected readonly diff = computed(() => diffWordsWithSpace(this.from()?.text ?? '', this.to()?.text ?? ''));
   protected readonly hasChanges = computed(() => this.diff().some((p) => p.added || p.removed));
 

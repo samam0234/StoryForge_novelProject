@@ -51,13 +51,19 @@ import {
 } from '../models/community';
 import { ExportFormat, User } from '../models/models';
 
-/** 게시판, 작품, Clone, 공유, 패키지포지, 라운지, 프로필, 가이드챗 API */
+/**
+ * 게시판, 작품, Clone, 공유, 패키지포지, 라운지, 프로필, 가이드챗 API
+ * 연결: 커뮤니티 화면(board, lounge, issues, packages, profile, moderation, guide)과 프로젝트의 활동·게시·원본 비교 탭
+ * → 이 클래스 → Spring Boot 컨트롤러. 구역마다 받는 컨트롤러를 적었습니다. 응답 타입은 models/community.ts에 있습니다.
+ */
 @Injectable({ providedIn: 'root' })
 export class CommunityApi {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiBaseUrl;
 
   // 게시판·작품
+  // → WorkController
+  /** 게시판 목록. 종류·장르·검색어·정렬·페이지로 거릅니다 ← BoardPage */
   board(q: { kind: WorkKind; genre?: string; q?: string; sort?: string; page?: number; size?: number }): Observable<PageResponse<WorkCard>> {
     return this.http.get<PageResponse<WorkCard>>(`${this.base}/works`, { params: params(q) });
   }
@@ -67,15 +73,19 @@ export class CommunityApi {
   workChapter(id: number, number: number): Observable<WorkChapter> {
     return this.http.get<WorkChapter>(`${this.base}/works/${id}/chapters/${number}`);
   }
+  /** 승인된 챕터를 작품으로 게시합니다 → ProjectCommunityController */
   publish(projectId: number, body: PublishBody): Observable<WorkCard> {
     return this.http.post<WorkCard>(`${this.base}/projects/${projectId}/publish`, body);
   }
+  /** 작품 정보 수정. 패키지 정보(packageType, worldNote)도 같은 요청으로 고칩니다. */
   updateWork(id: number, body: UpdateWorkBody): Observable<WorkCard> {
     return this.http.put<WorkCard>(`${this.base}/works/${id}`, body);
   }
+  /** 게시본 본문만 고칩니다. 프로젝트 원고는 바뀌지 않습니다. */
   editWorkChapter(id: number, number: number, body: { title: string | null; content: string; message: string | null }): Observable<WorkChapter> {
     return this.http.put<WorkChapter>(`${this.base}/works/${id}/chapters/${number}`, body);
   }
+  /** 프로젝트의 현재 내용으로 게시본을 덮어씁니다. */
   syncWork(id: number, message: string | null): Observable<WorkCard> {
     return this.http.post<WorkCard>(`${this.base}/works/${id}/sync`, { message });
   }
@@ -85,48 +95,59 @@ export class CommunityApi {
   exportWork(id: number, format: ExportFormat): Observable<Blob> {
     return this.http.get(`${this.base}/works/${id}/export`, { params: { format }, responseType: 'blob' });
   }
+  /** 추천은 PUT, 취소는 DELETE입니다. 바뀐 추천 수를 돌려받습니다. */
   like(id: number, liked: boolean): Observable<LikeResponse> {
     const url = `${this.base}/works/${id}/like`;
     return liked ? this.http.put<LikeResponse>(url, null) : this.http.delete<LikeResponse>(url);
   }
 
   // 작업 그래프
+  // 작품은 WorkController, 프로젝트는 ProjectCommunityController
   workGraph(id: number): Observable<WorkGraph> {
     return this.http.get<WorkGraph>(`${this.base}/works/${id}/activity`);
   }
   projectGraph(projectId: number): Observable<WorkGraph> {
     return this.http.get<WorkGraph>(`${this.base}/projects/${projectId}/activity`);
   }
+  /** 작업 기록 하나의 앞뒤 본문. ReviewDiffComponent가 비교해 보여 줍니다. */
   activityReview(projectId: number, eventId: number): Observable<ActivityReview> {
     return this.http.get<ActivityReview>(`${this.base}/projects/${projectId}/activity/${eventId}/review`);
   }
+  /** 커서 앞뒤 본문을 보내 AI 이어쓰기 제안을 받습니다. 서버는 저장하지 않습니다 ← WorkEditPage.complete */
   completeChapter(workId: number, number: number, before: string, after: string): Observable<Suggestion> {
     return this.http.post<Suggestion>(`${this.base}/works/${workId}/chapters/${number}/complete`, { before, after });
   }
 
   // Clone
+  // → WorkController (원본 비교는 ProjectCommunityController)
+  /** 작품을 내 프로젝트로 복제합니다. mode는 가져올 범위(세계관·플롯·전체)입니다. */
   cloneWork(id: number, body: { mode: CloneMode; title: string | null }): Observable<{ projectId: number; mode: CloneMode; revision: number }> {
     return this.http.post<{ projectId: number; mode: CloneMode; revision: number }>(`${this.base}/works/${id}/clone`, body);
   }
   network(id: number): Observable<CloneNetwork> {
     return this.http.get<CloneNetwork>(`${this.base}/works/${id}/network`);
   }
+  /** Clone한 프로젝트와 원본 최신 게시본을 챕터별로 비교합니다 ← ProjectUpstreamPage */
   upstream(projectId: number): Observable<UpstreamCompare> {
     return this.http.get<UpstreamCompare>(`${this.base}/projects/${projectId}/upstream`);
   }
 
   // 공유
+  // → WorkController
+  /** 공유 기록을 남기고 추적용 token을 받습니다 ← ShareDialog */
   share(id: number, body: { channel: ShareChannel; target: string | null }): Observable<{ share: ShareEntry; token: string }> {
     return this.http.post<{ share: ShareEntry; token: string }>(`${this.base}/works/${id}/shares`, body);
   }
   shares(id: number): Observable<ShareGraph> {
     return this.http.get<ShareGraph>(`${this.base}/works/${id}/shares`);
   }
+  /** 공유 링크로 들어온 방문을 셉니다 ← WorkDetailPage.countShareVisit */
   visitShare(token: string): Observable<void> {
     return this.http.post<void>(`${this.base}/shares/${encodeURIComponent(token)}/visit`, null);
   }
 
   // 댓글
+  // 작품 댓글과 수정·삭제는 WorkController, 게시글 댓글은 PostController ← CommentThreadComponent
   workComments(id: number): Observable<CommentView[]> {
     return this.http.get<CommentView[]>(`${this.base}/works/${id}/comments`);
   }
@@ -147,6 +168,7 @@ export class CommunityApi {
   }
 
   // 패키지포지
+  // → PackageController ← PackageForgePage, 편입 요청은 MyWorksPage
   createPackage(body: {
     title: string;
     synopsis: string | null;
@@ -159,6 +181,7 @@ export class CommunityApi {
   }): Observable<WorkCard> {
     return this.http.post<WorkCard>(`${this.base}/packages`, body);
   }
+  /** 다른 작가의 작품이면 PENDING으로 들어가고, 작가가 승인해야 독자에게 보입니다. */
   addPackageItem(id: number, body: { memberWorkId: number; role: ItemRole; note: string | null }): Observable<PackageItemView> {
     return this.http.post<PackageItemView>(`${this.base}/packages/${id}/items`, body);
   }
@@ -180,11 +203,13 @@ export class CommunityApi {
   packageRequests(): Observable<PackageRequest[]> {
     return this.http.get<PackageRequest[]>(`${this.base}/me/package-requests`);
   }
+  /** 내 작품을 패키지에 넣겠다는 요청을 승인하거나 거절합니다. */
   decidePackageRequest(itemId: number, approve: boolean): Observable<void> {
     return this.http.put<void>(`${this.base}/me/package-requests/${itemId}`, { approve });
   }
 
   // 라운지
+  // → PostController (userPosts는 UserController)
   posts(q: { category?: PostCategory; q?: string; page?: number; size?: number }): Observable<PageResponse<PostCard>> {
     return this.http.get<PageResponse<PostCard>>(`${this.base}/posts`, { params: params(q) });
   }
@@ -209,11 +234,13 @@ export class CommunityApi {
   }
 
   // 이슈
+  // → UserController ← IssuesPage, HomePage
   issues(): Observable<IssueBoard> {
     return this.http.get<IssueBoard>(`${this.base}/issues`);
   }
 
   // 프로필·계정
+  // → UserController ← ProfilePage, AccountSettingsPage
   profile(userId: number): Observable<Profile> {
     return this.http.get<Profile>(`${this.base}/users/${userId}`);
   }
@@ -243,11 +270,13 @@ export class CommunityApi {
   }
 
   // 약관
+  // → UserController ← TermsPage
   acceptTerms(): Observable<User> {
     return this.http.put<User>(`${this.base}/me/terms`, null);
   }
 
   // 신고·차단·관리
+  // → ModerationController ← ReportDialog, AdminReportsPage, ProfilePage
   report(body: { targetType: ReportTargetType; targetId: number; reason: ReportReason; detail: string | null }): Observable<{ id: number; status: ReportStatus }> {
     return this.http.post<{ id: number; status: ReportStatus }>(`${this.base}/reports`, body);
   }
@@ -261,11 +290,13 @@ export class CommunityApi {
   adminReports(status: ReportStatus, page: number): Observable<PageResponse<ReportView>> {
     return this.http.get<PageResponse<ReportView>>(`${this.base}/admin/reports`, { params: params({ status, page, size: 20 }) });
   }
+  /** 관리자 처리: 숨김, 복원, 기각, 정지, 정지 해제 */
   decideReport(id: number, body: { action: ReportAction; note: string | null }): Observable<ReportView> {
     return this.http.put<ReportView>(`${this.base}/admin/reports/${id}`, body);
   }
 
   // 알림
+  // → NotificationController ← NotificationBellComponent
   notifications(page: number): Observable<PageResponse<NotificationView>> {
     return this.http.get<PageResponse<NotificationView>>(`${this.base}/me/notifications`, { params: params({ page, size: 20 }) });
   }
@@ -280,26 +311,34 @@ export class CommunityApi {
   }
 
   // 패키지 전체 검사
+  // → PackageController ← PackageForgePage
+  /** 저장된 마지막 검사 결과. 검사한 적이 없으면 null입니다. */
   packageContinuity(id: number): Observable<PackageReportView | null> {
     return this.http.get<PackageReportView | null>(`${this.base}/packages/${id}/continuity`);
   }
+  /** 패키지 작품 사이의 설정 충돌을 AI로 새로 검사합니다. */
   runPackageContinuity(id: number): Observable<PackageReportView> {
     return this.http.post<PackageReportView>(`${this.base}/packages/${id}/continuity`, null);
   }
 
   // 원본 변경 가져오기
+  // → ProjectCommunityController ← ProjectUpstreamPage
+  /** 원본의 한 챕터로 내 챕터를 덮어씁니다. 갱신된 비교 결과를 돌려받습니다. */
   pullUpstreamChapter(projectId: number, number: number): Observable<UpstreamCompare> {
     return this.http.post<UpstreamCompare>(`${this.base}/projects/${projectId}/upstream/chapters/${number}/pull`, null);
   }
+  /** 원고는 그대로 두고, 원본의 새 버전을 확인했다고 표시합니다. */
   acknowledgeUpstream(projectId: number): Observable<UpstreamCompare> {
     return this.http.put<UpstreamCompare>(`${this.base}/projects/${projectId}/upstream/acknowledge`, null);
   }
 
   // 가이드챗
+  // → GuideController. 웹소켓(LiveChannel)이 안 될 때 쓰는 경로입니다 ← GuideChatComponent
   guide(message: string): Observable<GuideReply> {
     return this.http.post<GuideReply>(`${this.base}/guide/chat`, { message });
   }
 
+  // 함께 쓰기와 작업 커밋 → CollaborationController ← CreatePage(초대), ProjectActivityPage, CommitFocusBanner
   invitations(): Observable<Collaborator[]> {
     return this.http.get<Collaborator[]>(`${this.base}/me/invitations`);
   }
@@ -324,6 +363,7 @@ export class CommunityApi {
   commit(projectId: number, commitId: number): Observable<WorkCommit> {
     return this.http.get<WorkCommit>(`${this.base}/projects/${projectId}/commits/${commitId}`);
   }
+  /** 작업 메모를 남깁니다. quote와 offset은 인용문과 그 안에서 강조할 범위입니다. */
   addCommit(projectId: number, body: {
     message: string;
     target: CommitTarget;

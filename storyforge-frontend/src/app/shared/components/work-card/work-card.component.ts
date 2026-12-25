@@ -5,7 +5,10 @@ import { RouterLink } from '@angular/router';
 import { KIND_LABEL, PACKAGE_TYPES, WorkCard, labelOf } from '../../../core/models/community';
 import { UserChipComponent } from '../user-chip/user-chip.component';
 
-/** 게시판, 프로필, 이슈에서 함께 쓰는 작품 카드 */
+/**
+ * 게시판, 프로필, 이슈에서 함께 쓰는 작품 카드
+ * 연결: BoardPage, HomePage, IssuesPage, ProfilePage, WorkDetailPage → 이 카드 → 작품 상세(/works/:id)
+ */
 @Component({
   selector: 'sf-work-card',
   imports: [RouterLink, DatePipe, DecimalPipe, MatIconModule, UserChipComponent],
