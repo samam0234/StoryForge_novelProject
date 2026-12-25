@@ -5,6 +5,7 @@
 규칙 기반 검사는 항상 실행하고, 실제 LLM이 연결되어 있으면 LLM 검증 결과를 더합니다.
 점수는 이슈 심각도로 계산하며, 결과를 임의로 통과 처리하지 않습니다.
 """
+# 연결: chapter_analysis.analyze(실제 모델), AiTaskOrchestrator(mock) → 이 파일 → plausibility, story_scout.carry_facts
 import re
 from collections import Counter
 
@@ -20,6 +21,7 @@ from app.models.orchestration import chapter_prompt_context
 from app.services.plausibility import is_awkward
 from app.services.story_scout import carry_facts
 
+# 이슈 하나마다 100점에서 빼는 점수
 _PENALTY = {"high": 30, "medium": 12, "low": 4}
 # 챕터 생성 프롬프트의 공백 포함 분량 목표. 경고만 추가하며 검토를 건너뛰지 않습니다.
 _MIN_LENGTH = 4000
@@ -34,6 +36,7 @@ def verified_evidence(issues: list[ContinuityIssue], content: str) -> list[Conti
     ]
 
 
+# 모델 없이 하는 검사: 빠진 인물, Bible에 없는 인물, 짧은 분량, 반복, 앞 장과의 연결
 def rule_checks(ctx: ChapterContext, content: str) -> list[ContinuityIssue]:
     issues: list[ContinuityIssue] = []
     for name in ctx.outline_chapter.characters:
@@ -118,10 +121,12 @@ def _bridge_issues(ctx: ChapterContext, content: str) -> list[ContinuityIssue]:
     ]
 
 
+# 100점에서 심각도별 점수를 뺍니다. 0점 아래로는 내려가지 않습니다.
 def score(issues: list[ContinuityIssue]) -> int:
     return max(0, 100 - sum(_PENALTY[i.severity] for i in issues))
 
 
+# 검증만 따로 하는 경로. 앱에서는 mock일 때 쓰고, 실제 모델은 analyze가 요약과 함께 처리합니다.
 async def check_continuity(llm: LLMClient, ctx: ChapterContext, content: str) -> ContinuityResult:
     issues = rule_checks(ctx, content)
     if not llm.is_mock:

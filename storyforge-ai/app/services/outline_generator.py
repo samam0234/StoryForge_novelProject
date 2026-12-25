@@ -1,10 +1,12 @@
 """Outline 생성 (기획서 §6.2)"""
+# 연결: AiTaskOrchestrator.generate_outline → 이 파일 → prompts/outline.j2 → LLMClient.structured
 from app.core.llm import LLMClient, LLMError
 from app.models.schemas import OutlineGenerateRequest, OutlineGenerateResponse
 from app.prompts.orchestration import render
 from app.services import mock_writer
 
 
+# 확정된 Bible로 요청한 수만큼 챕터 계획을 만듭니다. 수가 다르면 고쳐 쓰지 않고 실패로 알립니다.
 async def generate_outline(llm: LLMClient, request: OutlineGenerateRequest) -> OutlineGenerateResponse:
     if llm.is_mock:
         chapters = mock_writer.outline(request.project, request.bible, request.chapter_count)

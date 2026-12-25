@@ -1,3 +1,5 @@
+# POST /internal/generate/bible: Story Bible 초안 생성
+# 연결: BibleController → PipelineOrchestrator → AiServiceClient.generateBible → 이 파일 → services/bible_generator.py
 from fastapi import APIRouter, Depends
 
 from app.api.dependencies import get_tasks
