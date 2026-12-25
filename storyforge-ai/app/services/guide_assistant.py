@@ -2,6 +2,7 @@
 
 이동 버튼(actions)은 항상 이 파일의 표에서 만듭니다. 모델 응답에 든 주소나 경로는 버튼이 되지 않습니다.
 """
+# 연결: 가이드챗(HTTP guide.py, 웹소켓 live.py) → AiTaskOrchestrator.guide → answer → 고정 안내 또는 prompts/guide.j2
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -10,6 +11,7 @@ from app.core.llm import LLMClient
 from app.models.schemas import GuideAction, GuideChatRequest, GuideChatResponse, GuideContext
 from app.prompts.orchestration import render
 
+# 파이프라인 상태 → (안내 문구, 이동할 프로젝트 탭). 상태 이름은 백엔드 ProjectStatus와 같습니다.
 _STATUS_NEXT = {
     "BIBLE_DRAFT": ("Story Bible을 작성하고 확정할 차례입니다.", "bible"),
     "BIBLE_CONFIRMED": ("Outline을 만들 차례입니다.", "outline"),
@@ -21,6 +23,7 @@ _STATUS_NEXT = {
 }
 
 
+# 안내 주제 하나: 답변, 이동 버튼, 자유 질문에서 찾을 키워드
 @dataclass(frozen=True)
 class Topic:
     reply: str
@@ -28,10 +31,12 @@ class Topic:
     keywords: tuple[str, ...] = field(default=())
 
 
+# 앱 안 화면으로 가는 버튼. target은 프론트 app.routes.ts의 주소입니다.
 def _route(label: str, target: str) -> GuideAction:
     return GuideAction(label=label, kind="route", target=target)
 
 
+# 안내 문구 전체. 기능이 바뀌면 여기를 고칩니다.
 TOPICS: dict[str, Topic] = {
     "start": Topic(
         "장편은 Story Bible → Outline → 챕터 순서로 만듭니다.\n"
@@ -146,6 +151,7 @@ TOPICS: dict[str, Topic] = {
     ),
 }
 
+# /명령어 → 주제. 한국어와 영어 이름을 함께 받습니다.
 COMMANDS: dict[str, str] = {
     "시작": "start", "start": "start",
     "바이블": "bible", "세계관": "bible", "bible": "bible",
@@ -176,6 +182,7 @@ HELP = (
 )
 
 
+# /상태 명령: 최근 프로젝트의 다음 할 일과 그 탭으로 가는 버튼. 상황 정보는 Spring Boot GuideService가 채워 보냅니다.
 def _status(ctx: GuideContext) -> GuideChatResponse:
     if ctx.project_id is None:
         return GuideChatResponse(
@@ -192,6 +199,7 @@ def _status(ctx: GuideContext) -> GuideChatResponse:
     return GuideChatResponse(reply=reply, actions=[_route("이어서 작업", f"/projects/{ctx.project_id}/{tab}")])
 
 
+# 정해진 주제의 답변과 버튼을 응답으로 만듭니다.
 def _topic(key: str) -> GuideChatResponse:
     t = TOPICS[key]
     return GuideChatResponse(reply=t.reply, actions=list(t.actions))
@@ -209,6 +217,8 @@ def match_topic(message: str) -> str | None:
     return best
 
 
+# 처리 순서: 1) /로 시작하면 모델 없이 고정 안내 2) 아니면 키워드로 주제를 찾고
+# 3) mock이면 그 주제의 안내를, 실제 모델이면 안내를 참고 자료로 넣어 답을 만듭니다.
 async def answer(llm: LLMClient, request: GuideChatRequest) -> GuideChatResponse:
     message = request.message.strip()
     if message.startswith("/"):

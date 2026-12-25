@@ -3,6 +3,7 @@
 API 키 없이 파이프라인 전체(Bible → Outline → 챕터 스트리밍 → Continuity)를 확인하기 위한 용도입니다.
 생성물에는 mock 표시를 남겨 실제 AI 결과와 헷갈리지 않게 합니다.
 """
+# 연결: 각 서비스가 llm.is_mock일 때 호출합니다. 입력과 출력 형식은 실제 모델과 같습니다.
 from __future__ import annotations
 
 import asyncio
@@ -64,6 +65,7 @@ _SCENES = [
 ]
 
 
+# Story Bible ← bible_generator. 인물은 늘 같은 세 명입니다.
 def bible(project: ProjectInfo, prompt: str) -> BibleGenerateResponse:
     genre = project.genre or "드라마"
     return BibleGenerateResponse(
@@ -98,6 +100,7 @@ def bible(project: ProjectInfo, prompt: str) -> BibleGenerateResponse:
     )
 
 
+# Outline ← outline_generator. 챕터를 도입~결말 다섯 단계에 고르게 나눕니다.
 def outline(project: ProjectInfo, bible_info: BibleInfo, count: int) -> list[OutlineChapter]:
     names = [c.name for c in bible_info.characters] or ["주인공"]
     chapters = []
@@ -118,6 +121,7 @@ def outline(project: ProjectInfo, bible_info: BibleInfo, count: int) -> list[Out
     return chapters
 
 
+# 챕터 본문 ← chapter_generator.stream_body. 사건마다 장소와 감각 묘사를 하나씩 붙입니다.
 def chapter_text(ctx: ChapterContext) -> str:
     oc = ctx.outline_chapter
     lead = oc.characters[0] if oc.characters else "그"
@@ -143,6 +147,7 @@ def complete(before: str) -> str:
     return f" {place}에서 {action}. 공기에 남은 것은 {sense}였고, 방금 한 말과는 다른 선택이 필요했다."
 
 
+# 생성 직후의 요약 ← chapter_generator.summarize
 def summary(ctx: ChapterContext) -> str:
     oc = ctx.outline_chapter
     return f"{ctx.chapter_number}장: " + " / ".join(oc.beats)
