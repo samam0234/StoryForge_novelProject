@@ -1,4 +1,6 @@
 """Ollama 연결 풀, 과부하 보호와 검증. 컨텍스트는 호출자가 전달한 그대로 유지합니다."""
+# 연결: RoutingLLM(core/orchestration.py) → OllamaLLM → 로컬 Ollama 서버(/api/chat, /api/generate)
+# LLMError와 LLMBusyError도 여기서 정의하며, api/orchestration.llm_error가 502·503 응답으로 바꿉니다.
 from __future__ import annotations
 
 import asyncio
@@ -35,6 +37,7 @@ class OllamaLLM:
         self._client: httpx.AsyncClient | None = None
         self._slots = asyncio.Semaphore(settings.ollama_max_concurrent)
 
+    # 연결 풀을 처음 쓸 때 만들고 계속 재사용합니다.
     def _http(self) -> httpx.AsyncClient:
         if self._client is None:
             self._client = httpx.AsyncClient(
@@ -47,6 +50,7 @@ class OllamaLLM:
             )
         return self._client
 
+    # 동시 추론 수를 제한합니다. 제한 시간 안에 자리가 나지 않으면 LLMBusyError(503)입니다.
     @asynccontextmanager
     async def _slot(self):
         try:
@@ -58,6 +62,7 @@ class OllamaLLM:
         finally:
             self._slots.release()
 
+    # 구조화·글·스트림 요청이 함께 쓰는 본문. num_ctx를 예열과 같게 보내 모델을 다시 올리지 않게 합니다.
     def _payload(self, system: str, prompt: str, model: str | None, *, stream: bool, max_tokens: int) -> dict:
         return {
             "model": model or self._settings.ollama_model,
@@ -68,6 +73,7 @@ class OllamaLLM:
             "options": {"num_predict": max_tokens, "num_ctx": self._settings.ollama_num_ctx},
         }
 
+    # 응답에서 글만 꺼냅니다. 오류, 출력 잘림, 미완료 응답은 LLMError로 바꿉니다.
     @staticmethod
     def _content(body: dict, *, terminal: bool = False) -> str:
         if body.get("error"):
@@ -81,6 +87,7 @@ class OllamaLLM:
             raise LLMError("Ollama 응답 형식이 올바르지 않습니다.")
         return content
 
+    # 성능 확인용 시간과 토큰 수만 로그에 남깁니다.
     @staticmethod
     def _timing(body: dict, elapsed: float, first_token: float | None = None) -> None:
         # 원문과 사용자 정보는 기록하지 않습니다. Ollama duration 단위는 ns입니다.
@@ -88,6 +95,7 @@ class OllamaLLM:
                  elapsed, first_token, body.get("load_duration"), body.get("prompt_eval_count"),
                  body.get("eval_count"), body.get("eval_duration"))
 
+    # 한 번에 받는 요청의 공통 처리(structured, text). 빈 응답도 실패로 봅니다.
     async def _request(self, payload: dict) -> str:
         started = time.perf_counter()
         try:
@@ -103,6 +111,7 @@ class OllamaLLM:
         except (httpx.HTTPError, ValueError, TypeError, AttributeError) as exc:
             raise LLMError("Ollama 응답을 받지 못했습니다. 서버 상태를 확인하세요.") from exc
 
+    # JSON 스키마를 프롬프트와 format에 함께 넣어 형식을 강제하고, 받은 뒤 다시 검증합니다.
     async def structured(self, *, system: str, prompt: str, schema: type[T], model: str | None = None) -> T:
         json_schema = schema.model_json_schema(by_alias=True)
         payload = self._payload(system + "\n아래 JSON 스키마에 맞는 JSON만 출력합니다.\n" + json.dumps(json_schema, ensure_ascii=False),
@@ -118,6 +127,7 @@ class OllamaLLM:
     async def text(self, *, system: str, prompt: str, max_tokens: int = 4000, model: str | None = None) -> str:
         return await self._request(self._payload(system, prompt, model, stream=False, max_tokens=max_tokens))
 
+    # 한 줄에 JSON 하나씩 오는 응답을 조각으로 내보냅니다. done 신호 없이 끝나면 실패입니다.
     async def stream(self, *, system: str, prompt: str, model: str | None = None) -> AsyncGenerator[str, None]:
         payload = self._payload(system, prompt, model, stream=True, max_tokens=self._settings.ollama_stream_max_tokens)
         started = time.perf_counter()
@@ -147,6 +157,7 @@ class OllamaLLM:
         except (httpx.HTTPError, ValueError, TypeError, AttributeError) as exc:
             raise LLMError("Ollama 스트리밍 응답을 받지 못했습니다.") from exc
 
+    # 글을 만들지 않고 모델만 메모리에 올려 첫 요청을 빠르게 합니다 ← core/orchestration.llm_runtime
     async def warmup(self) -> None:
         async with self._slot():
             response = await self._http().post("/api/generate", json={
@@ -158,6 +169,7 @@ class OllamaLLM:
             if body.get("error") or body.get("done") is not True:
                 raise LLMError("Ollama 모델 예열에 실패했습니다.")
 
+    # 서버가 꺼질 때 연결 풀을 닫습니다.
     async def aclose(self) -> None:
         if self._client is not None:
             await self._client.aclose()

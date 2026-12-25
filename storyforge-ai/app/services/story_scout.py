@@ -3,6 +3,7 @@
 Story Bible과 Outline, 직전 장면 안에 있는 사실만 다음 행동으로 바꿉니다.
 새 인물·장소·과거 사건을 만들지 않으며, 검토 단계나 상태 전이를 대신하지 않습니다.
 """
+# 연결: 화면의 장면 개척(live.py → scout), 챕터 프롬프트(models/orchestration → lines), 연결 검사(continuity_checker → carry_facts)
 from __future__ import annotations
 
 import re
@@ -11,6 +12,7 @@ from app.core.llm import LLMClient
 from app.models.schemas import ChapterContext, ScoutDirection, ScoutRequest, ScoutResponse
 from app.prompts.orchestration import render
 
+# 이어 갈 사실로 뽑지 않을 흔한 낱말
 _STOP = {
     "그리고", "그러나", "그때", "직전", "장면", "선택", "결과", "이번", "다음", "같은", "있는", "했다", "한다",
     "바로", "순간", "이야기", "사람", "그것", "이것", "저것", "때문", "위해", "통해", "대해", "에서", "으로",
@@ -119,6 +121,7 @@ async def scout(llm: LLMClient, request: ScoutRequest) -> ScoutResponse:
         return ScoutResponse(directions=base)
     if len(found.directions) < 1:
         return ScoutResponse(directions=base)
+    # 모델이 이어 갈 사실이나 첫 문단을 비워 두면 규칙 개척안의 값으로 채웁니다.
     merged = []
     for index, item in enumerate(found.directions):
         anchor = base[min(index, len(base) - 1)]
