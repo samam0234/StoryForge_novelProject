@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 /**
  * 브라우저 세션 하나당 FastAPI 웹소켓 하나를 유지합니다.
  * 챕터 본문 스트림은 기존 SSE를 유지합니다.
+ * 연결: LiveSessionHandler(브라우저 소켓) → 이 클래스 → FastAPI /internal/ws (app/api/v1/live.py)
  */
 @Component
 public class AiLiveClient {
@@ -26,6 +27,7 @@ public class AiLiveClient {
     private final URI endpoint;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
+    /** storyforge.ai.base-url의 http를 ws로 바꿔 접속 주소를 만듭니다. */
     public AiLiveClient(AiServiceProperties properties) {
         String base = properties.baseUrl().replaceFirst("^http", "ws");
         if (base.endsWith("/")) {
@@ -34,6 +36,7 @@ public class AiLiveClient {
         this.endpoint = URI.create(base + "/internal/ws");
     }
 
+    /** 새 AI 소켓을 엽니다. 5초 안에 열리지 않으면 AiServiceException입니다. */
     public Session open() {
         Session session = new Session();
         try {
@@ -45,12 +48,15 @@ public class AiLiveClient {
         }
     }
 
+    /** 브라우저 세션 하나의 AI 연결. 요청 id로 응답의 짝을 찾습니다. */
     public final class Session implements WebSocket.Listener, AutoCloseable {
         private final CompletableFuture<WebSocket> opened = new CompletableFuture<>();
+        // 요청 id → 응답을 기다리는 Future
         private final ConcurrentHashMap<String, CompletableFuture<String>> waiters = new ConcurrentHashMap<>();
         private final StringBuilder buffer = new StringBuilder();
         private volatile WebSocket socket;
 
+        /** 요청 한 건을 보내고 같은 id의 응답을 최대 20초 기다립니다. */
         public String exchange(String json) {
             WebSocket current = socket;
             if (current == null) {
@@ -78,6 +84,7 @@ public class AiLiveClient {
             webSocket.request(1);
         }
 
+        /** 나뉘어 온 조각을 모아 한 메시지가 되면 기다리던 exchange를 깨웁니다. */
         @Override
         public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
             String message = null;
@@ -99,6 +106,7 @@ public class AiLiveClient {
             return null;
         }
 
+        /** 연결 오류가 나면 기다리던 요청을 모두 실패시킵니다. */
         @Override
         public void onError(WebSocket webSocket, Throwable error) {
             opened.completeExceptionally(error);
@@ -106,6 +114,7 @@ public class AiLiveClient {
             waiters.clear();
         }
 
+        /** 브라우저 소켓이 닫힐 때 LiveSessionHandler가 부릅니다. */
         @Override
         public void close() {
             WebSocket current = socket;

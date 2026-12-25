@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 /**
  * 계정 규칙: 관리자 판별, 이용약관 동의, 응답에 내려줄 내 정보.
  * 관리자는 DB 역할이 아니라 설정(ADMIN_EMAILS)으로 정합니다. 관리 화면에서 스스로 권한을 올릴 길을 두지 않기 위해서입니다.
+ * 사용: AuthService·TokenService(내 정보), WorkService·PostService·PackageService(약관), ModerationService·ConsoleService(관리자)
  */
 @Component
 public class AccountPolicy {
@@ -41,14 +42,17 @@ public class AccountPolicy {
         this.requireAdminVerification = requireAdminVerification;
     }
 
+    /** 메일 기능이 켜져 있으면 이메일 인증까지 마쳐야 관리자로 봅니다. */
     public boolean isAdmin(AppUser user) {
         return adminEmails.contains(user.getEmail()) && (!requireAdminVerification || user.isEmailVerified());
     }
 
+    /** 사용자 ID로 확인합니다. 익명(null)은 관리자가 아닙니다. */
     public boolean isAdminId(Long userId) {
         return userId != null && users.findById(userId).map(this::isAdmin).orElse(false);
     }
 
+    /** 관리자가 아니면 403입니다. */
     public void requireAdmin(Long userId) {
         if (!isAdminId(userId)) {
             throw new ForbiddenException("관리자만 할 수 있습니다.");
@@ -72,6 +76,7 @@ public class AccountPolicy {
         }
     }
 
+    /** AppUser를 내 정보 응답으로 바꿉니다. */
     public UserResponse view(AppUser u) {
         return new UserResponse(u.getId(), u.getEmail(), u.getDisplayName(), u.getBio(), u.getWebsite(),
                 u.getAvatarColor(), isAdmin(u), termsCurrent(u), u.isEmailVerified());

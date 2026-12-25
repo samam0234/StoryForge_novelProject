@@ -13,11 +13,13 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 
+/** DOCX 작성기 (Apache POI). 호출: ExportService.render */
 @Component
 class ManuscriptDocxWriter {
 
     private static final String FONT = "Malgun Gothic";
 
+    /** 블록 순서대로 문단을 만들어 파일 내용을 돌려줍니다. */
     byte[] write(List<Block> blocks) {
         try (XWPFDocument doc = new XWPFDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             for (Block block : blocks) {
@@ -30,6 +32,7 @@ class ManuscriptDocxWriter {
         }
     }
 
+    /** 블록 종류에 맞춰 정렬·크기·들여쓰기를 정합니다. 챕터 제목은 새 쪽에서 시작합니다. */
     private static void paragraph(XWPFDocument doc, Block block) {
         XWPFParagraph p = doc.createParagraph();
         int size = 11;
@@ -65,6 +68,7 @@ class ManuscriptDocxWriter {
         }
     }
 
+    /** 같은 서식의 글자를 넣고, 줄바꿈은 Word 줄바꿈으로 바꿉니다. */
     private static void run(XWPFParagraph p, String text, int size, boolean bold, boolean italic) {
         XWPFRun run = p.createRun();
         run.setFontFamily(FONT);

@@ -20,7 +20,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-/** 추천과 댓글 */
+/**
+ * 추천과 댓글
+ * 연결: WorkController, PostController → 이 클래스 → work_like·post_like(SQL), CommentRepository
+ * 이어지는 처리: IssueService(달성), ActivityService(활동·업적), NotificationService(알림)
+ */
 @Service
 @Transactional(readOnly = true)
 public class EngagementService {
@@ -79,6 +83,7 @@ public class EngagementService {
         return new LikeResponse(true, works.likeCount(workId));
     }
 
+    /** 작품 추천 취소. 실제로 지워졌을 때만 수를 줄입니다. */
     @Transactional
     public LikeResponse unlikeWork(Long workId, Long userId) {
         workService.loadVisible(workId, userId);
@@ -88,6 +93,7 @@ public class EngagementService {
         return new LikeResponse(false, works.likeCount(workId));
     }
 
+    /** 라운지 글 추천. 자기 글은 추천할 수 없습니다. */
     @Transactional
     public LikeResponse likePost(Long postId, Long userId) {
         Post post = postService.loadVisible(postId, userId);
@@ -100,6 +106,7 @@ public class EngagementService {
         return new LikeResponse(true, posts.likeCount(postId));
     }
 
+    /** 라운지 글 추천 취소 */
     @Transactional
     public LikeResponse unlikePost(Long postId, Long userId) {
         postService.load(postId);
@@ -111,16 +118,19 @@ public class EngagementService {
 
     // ───────────── 댓글 ─────────────
 
+    /** 작품 댓글. 내가 차단한 사람의 댓글은 뺍니다. */
     public List<CommentView> workComments(Long workId, Long viewerId) {
         Work work = workService.loadVisible(workId, viewerId);
         return visible(comments.findByWorkIdOrderByCreatedAt(workId), viewerId, work.getAuthor().getId());
     }
 
+    /** 라운지 글 댓글. 내가 차단한 사람의 댓글은 뺍니다. */
     public List<CommentView> postComments(Long postId, Long viewerId) {
         Post post = postService.loadVisible(postId, viewerId);
         return visible(comments.findByPostIdOrderByCreatedAt(postId), viewerId, post.getAuthor().getId());
     }
 
+    /** 차단·금지 표현·부모 댓글을 확인하고 저장한 뒤, 댓글 수·활동·알림을 갱신합니다. */
     @Transactional
     public CommentView commentOnWork(Long workId, CommentRequest request, Long userId) {
         Work work = workService.loadVisible(workId, userId);
@@ -134,6 +144,7 @@ public class EngagementService {
         return view(saved, userId, work.getAuthor().getId());
     }
 
+    /** commentOnWork와 같은 순서로 라운지 글에 댓글을 답니다. */
     @Transactional
     public CommentView commentOnPost(Long postId, CommentRequest request, Long userId) {
         Post post = postService.loadVisible(postId, userId);
@@ -182,6 +193,7 @@ public class EngagementService {
                 .orElseThrow(() -> new NotFoundException("댓글을 찾을 수 없습니다: " + commentId));
     }
 
+    /** 댓글이 달린 작품이나 글의 주인 */
     private Long targetOwner(Comment c) {
         if (c.getWorkId() != null) {
             return works.findWithAuthor(c.getWorkId()).map(w -> w.getAuthor().getId()).orElse(null);
@@ -204,6 +216,7 @@ public class EngagementService {
         return out;
     }
 
+    /** 글 주인이 나를 차단했으면 댓글을 달 수 없습니다. */
     private void requireNotBlocked(Long ownerId, Long userId) {
         if (blocks.existsByBlockerIdAndBlockedId(ownerId, userId)) {
             throw new InvalidStateException("작성자가 댓글을 받지 않습니다.");
@@ -220,6 +233,7 @@ public class EngagementService {
         }
     }
 
+    /** 답글의 부모가 같은 글에 있는지, 답글의 답글은 아닌지 확인합니다. */
     private Comment checkParent(Long parentId, Long workId, Long postId) {
         if (parentId == null) {
             return null;
@@ -239,6 +253,7 @@ public class EngagementService {
                 .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
     }
 
+    /** 보는 사람 기준으로 수정·삭제 가능 여부를 계산합니다. */
     private static CommentView view(Comment c, Long viewerId, Long ownerId) {
         boolean mine = c.getAuthor().getId().equals(viewerId);
         // 숨긴 댓글은 내용을 내려보내지 않습니다. 답글 흐름이 끊기지 않게 자리만 남깁니다.

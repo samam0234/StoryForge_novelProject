@@ -30,21 +30,25 @@ import java.util.function.ToLongFunction;
 
 /**
  * 업적(배지). 활동이 커밋된 뒤 계산하므로 업적 계산이 실패해도 파이프라인 작업은 되돌아가지 않습니다.
+ * 연결: ActivityService가 ActivityRecorded 발행 → onActivity → user_achievement 테이블, NotificationService
  */
 @Service
 public class AchievementService {
 
     private static final Logger log = LoggerFactory.getLogger(AchievementService.class);
 
+    /** 업적 조건을 판단할 사용자 누적 수치 */
     private record Stats(long projects, long agentChapters, long manualEdits, long manualChars, long completed,
                          long published, long longs, long shorts, long packages, long likes, long cloned, long clonesMade,
                          long comments, long posts, long shares, int longestStreak, int activeDays) {
     }
 
+    /** 업적 하나의 정의. metric 값이 target 이상이면 달성입니다. */
     private record Definition(String code, String name, String description, String icon, String tier, long target,
                               ToLongFunction<Stats> metric) {
     }
 
+    // 업적을 추가하려면 여기에 한 줄을 넣습니다. code는 DB에 저장되므로 바꾸지 않습니다.
     private static final List<Definition> DEFINITIONS = List.of(
             new Definition("FIRST_PROJECT", "첫 불씨", "첫 프로젝트를 시작했습니다", "local_fire_department", "BRONZE", 1, s -> s.projects()),
             new Definition("FIRST_AGENT_CHAPTER", "첫 합작", "에이전트와 함께 첫 챕터를 만들었습니다", "smart_toy", "BRONZE", 1, s -> s.agentChapters()),
@@ -92,6 +96,7 @@ public class AchievementService {
         this.jdbc = jdbc;
     }
 
+    /** 원래 작업이 커밋된 뒤 새 트랜잭션에서 실행하고, 처음 달성한 업적만 알립니다. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onActivity(ActivityRecorded event) {
@@ -112,6 +117,7 @@ public class AchievementService {
         }
     }
 
+    /** 전체 업적과 진행도 ← UserController */
     @Transactional(readOnly = true)
     public List<AchievementView> list(Long userId) {
         Map<String, Instant> earned = new HashMap<>();
@@ -127,11 +133,13 @@ public class AchievementService {
                 .toList();
     }
 
+    /** 달성한 업적 수 ← ProfileService */
     @Transactional(readOnly = true)
     public long earnedCount(Long userId) {
         return Objects.requireNonNull(jdbc.queryForObject("SELECT count(*) FROM user_achievement WHERE user_id = ?", Long.class, userId));
     }
 
+    /** 활동·작품·댓글 저장소에서 누적 수치를 모읍니다. */
     private Stats stats(Long userId) {
         ActivityService.Streaks streaks = activity.streaks(userId);
         long longs = works.countByAuthorIdAndKind(userId, Work.Kind.LONG);

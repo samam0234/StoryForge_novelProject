@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
+/** Clone 기록 저장소. 사용: CloneService */
 public interface WorkCloneRepository extends JpaRepository<WorkClone, Long> {
 
     @EntityGraph(attributePaths = "user")

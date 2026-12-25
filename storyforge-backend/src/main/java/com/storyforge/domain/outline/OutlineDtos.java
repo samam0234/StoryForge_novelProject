@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
 
+/** Outline API의 요청·응답. 사용: OutlineController, PipelineOrchestrator */
 public final class OutlineDtos {
 
     private OutlineDtos() {

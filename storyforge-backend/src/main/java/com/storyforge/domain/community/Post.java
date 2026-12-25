@@ -6,7 +6,10 @@ import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 
-/** 창작 라운지 일반 게시글 */
+/**
+ * 창작 라운지 일반 게시글
+ * 작성·수정은 PostService, 추천·댓글 수는 PostRepository의 증감 쿼리, 숨김은 ModerationService가 바꿉니다.
+ */
 @Entity
 @Table(name = "post")
 @DynamicUpdate

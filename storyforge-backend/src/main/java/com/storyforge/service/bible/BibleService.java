@@ -16,6 +16,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+/**
+ * Story Bible 저장과 조회. 상태 검사는 하지 않으므로 호출하는 쪽에서 먼저 확인합니다.
+ * 호출: BibleController(조회), PipelineOrchestrator(생성·수정·확정), CloneService(복제), WorkService(게시 스냅샷), StoryScoutService
+ */
 @Service
 @Transactional(readOnly = true)
 public class BibleService {
@@ -28,15 +32,18 @@ public class BibleService {
         this.versions = versions;
     }
 
+    /** 없을 수 있을 때 씁니다. */
     public Optional<StoryBible> find(Long projectId) {
         return bibles.findByProjectId(projectId);
     }
 
+    /** 없으면 404입니다. */
     public StoryBible get(Long projectId) {
         return find(projectId)
                 .orElseThrow(() -> new NotFoundException("Story Bible이 아직 없습니다: project " + projectId));
     }
 
+    /** 버전 이력 (최신순) */
     public List<BibleVersionResponse> versions(Long projectId) {
         return versions.findByBibleProjectIdOrderByVersionDesc(projectId).stream()
                 .map(v -> new BibleVersionResponse(v.getVersion(), v.getCreatedAt(), v.getSnapshot()))

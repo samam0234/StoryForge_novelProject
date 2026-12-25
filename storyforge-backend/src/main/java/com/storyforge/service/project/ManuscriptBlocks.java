@@ -8,14 +8,17 @@ import java.util.List;
 
 /**
  * 챕터 본문(Markdown)을 DOCX·PDF가 함께 쓰는 단순한 블록 구조로 바꿉니다.
+ * TXT·HTML·EPUB·ODT·RTF도 같은 블록을 씁니다. 연결: ExportService → 이 클래스(commonmark 해석) → 형식별 작성기
  */
 final class ManuscriptBlocks {
 
     enum Kind { TITLE, CHAPTER_HEADING, HEADING, PARAGRAPH, QUOTE, BULLET }
 
+    /** 굵게·기울임이 같은 글자 묶음 */
     record Span(String text, boolean bold, boolean italic) {
     }
 
+    /** 문단 하나. kind로 모양을 정합니다. */
     record Block(Kind kind, List<Span> spans) {
     }
 
@@ -24,10 +27,12 @@ final class ManuscriptBlocks {
     private ManuscriptBlocks() {
     }
 
+    /** 서식 없는 블록 하나 */
     static Block plain(Kind kind, String text) {
         return new Block(kind, List.of(new Span(text, false, false)));
     }
 
+    /** Markdown 본문을 블록 목록으로 바꿉니다. */
     static List<Block> parse(String markdown) {
         List<Block> out = new ArrayList<>();
         children(PARSER.parse(markdown), Kind.PARAGRAPH, out);
@@ -40,6 +45,7 @@ final class ManuscriptBlocks {
         }
     }
 
+    /** Markdown 노드 하나를 블록으로 바꿉니다. 인용과 목록은 안쪽 문단에 종류를 물려줍니다. */
     private static void block(Node node, Kind kind, List<Block> out) {
         if (node instanceof Heading) {
             out.add(new Block(Kind.HEADING, spans(node)));
@@ -65,6 +71,7 @@ final class ManuscriptBlocks {
         return out;
     }
 
+    /** 굵게·기울임 상태를 이어받으며 글자 묶음을 모읍니다. */
     private static void inline(Node parent, boolean bold, boolean italic, List<Span> out) {
         for (Node n = parent.getFirstChild(); n != null; n = n.getNext()) {
             if (n instanceof Text text) {

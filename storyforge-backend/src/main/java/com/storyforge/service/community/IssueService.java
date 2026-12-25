@@ -21,11 +21,15 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** 이슈 게시판: 최근 인기 작품과 달성 축하 (docs/plan/community.md) */
+/**
+ * 이슈 게시판: 최근 인기 작품과 달성 축하 (docs/plan/community.md)
+ * 기록: EngagementService(추천), CloneService, ShareService, WorkService(조회)가 reached를 부릅니다. 조회: UserController.issues
+ */
 @Service
 @Transactional(readOnly = true)
 public class IssueService {
 
+    // 지표별 축하 단위
     private static final Map<Metric, int[]> THRESHOLDS = Map.of(
             Metric.DAILY_LIKES, new int[]{100, 1_000, 10_000},
             Metric.TOTAL_LIKES, new int[]{100, 1_000, 10_000},
@@ -55,6 +59,7 @@ public class IssueService {
         }
     }
 
+    /** 최근 7일 인기 작품, 달성 축하, 새 작품을 모읍니다. */
     public IssueBoard board() {
         List<Long> ids = works.trendingIds(Instant.now().minus(Duration.ofDays(7)));
         Map<Long, Work> found = ids.isEmpty() ? Map.of()
@@ -68,6 +73,7 @@ public class IssueService {
         return new IssueBoard(trending, celebrations, fresh);
     }
 
+    /** 화면과 알림이 함께 쓰는 달성 문구 */
     private static String message(Metric metric, int threshold) {
         String n = NumberFormat.getIntegerInstance(Locale.KOREA).format(threshold);
         return switch (metric) {

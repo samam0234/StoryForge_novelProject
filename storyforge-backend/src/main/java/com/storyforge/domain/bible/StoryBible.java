@@ -7,6 +7,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 프로젝트마다 하나인 세계관·주제·톤·인물 설정. 모든 생성과 연속성 검증의 기준입니다.
+ * 연결: Project 1:1, Character 1:N. 저장은 BibleService.replace가 하고 이력은 StoryBibleVersion에 남습니다.
+ */
 @Entity
 @Table(name = "story_bible")
 public class StoryBible {

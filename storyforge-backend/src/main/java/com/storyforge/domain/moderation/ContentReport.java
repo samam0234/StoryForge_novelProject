@@ -5,7 +5,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
-/** 신고. 관리자의 처리 결과와 처리한 사람도 여기에 남습니다. */
+/**
+ * 신고. 관리자의 처리 결과와 처리한 사람도 여기에 남습니다.
+ * 접수와 처리는 ModerationService, 일괄 처리는 ConsoleService가 합니다. 대상은 targetType과 targetId로 가리킵니다.
+ */
 @Entity
 @Table(name = "content_report")
 public class ContentReport {
@@ -64,6 +67,7 @@ public class ContentReport {
         this.createdAt = Instant.now();
     }
 
+    /** 처리 완료(RESOLVED) 또는 기각(DISMISSED)으로 닫습니다. */
     public void close(Status status, Long adminId, String note) {
         this.status = status;
         this.resolvedBy = adminId;

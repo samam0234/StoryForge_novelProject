@@ -5,7 +5,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
-/** 작품 또는 게시글의 댓글. 답글은 한 단계까지 parentId로 잇습니다. */
+/**
+ * 작품 또는 게시글의 댓글. 답글은 한 단계까지 parentId로 잇습니다.
+ * workId와 postId 중 하나만 채웁니다. 작성·수정은 EngagementService, 숨김은 ModerationService가 합니다.
+ */
 @Entity
 @Table(name = "comment")
 public class Comment {
@@ -53,6 +56,7 @@ public class Comment {
         this.updatedAt = Instant.now();
     }
 
+    /** 관리자 숨김·복원. 내용은 지우지 않습니다. */
     public void setHidden(boolean hidden) {
         this.hiddenAt = hidden ? Instant.now() : null;
     }

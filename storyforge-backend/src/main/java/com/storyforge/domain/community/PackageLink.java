@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
-/** 패키지 안 작품 사이의 연결 (세계관 지도의 선) */
+/**
+ * 패키지 안 작품 사이의 연결 (세계관 지도의 선)
+ * 양 끝은 Work가 아니라 PackageItem의 ID입니다. 다루는 곳: PackageService, 검사에 전달: PackageContinuityService
+ */
 @Entity
 @Table(name = "package_link")
 public class PackageLink {
