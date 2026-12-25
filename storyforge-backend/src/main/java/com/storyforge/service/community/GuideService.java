@@ -24,6 +24,7 @@ import java.util.Objects;
 /**
  * AI 가이드챗. 명령어와 답변은 FastAPI가 만들고, 여기서는 사용자 상황을 넘기고 외부 연결 주소를 채웁니다.
  * 브라우저가 이동할 주소는 설정값만 쓰고 모델 응답의 주소는 쓰지 않습니다.
+ * 연결: GuideController(HTTP) → chat → AiServiceClient, LiveSessionHandler(웹소켓) → contextFor·decorate
  */
 @Service
 public class GuideService {
@@ -48,6 +49,7 @@ public class GuideService {
         this.collabUrl = collabUrl == null ? "" : collabUrl.strip();
     }
 
+    /** 사용자 상황을 붙여 FastAPI에 묻고 이동 버튼을 정리합니다. AI 호출은 트랜잭션 밖입니다. */
     public GuideChatResponse chat(String message, Long userId) {
         GuideChatResponse response = ai.guideChat(new GuideChatRequest(message, contextFor(userId)));
         return decorate(response);
@@ -63,6 +65,7 @@ public class GuideService {
         return resolveCollab(response);
     }
 
+    /** 가장 최근 프로젝트의 단계와 다음 챕터를 넣어 상황에 맞는 답을 받습니다. */
     private GuideContext context(Long userId) {
         String name = users.findById(Objects.requireNonNull(userId))
                 .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다.")).getDisplayName();
@@ -76,6 +79,7 @@ public class GuideService {
                 projectService.status(latest.getId()).nextChapterNumber());
     }
 
+    /** collab 동작을 설정된 외부 주소로 바꿉니다. 주소가 없으면 버튼 대신 안내 문구를 붙입니다. */
     private GuideChatResponse resolveCollab(GuideChatResponse response) {
         List<GuideAction> actions = new ArrayList<>();
         String reply = response.reply();

@@ -21,6 +21,7 @@ import java.util.*;
 /**
  * 패키지포지: 단독 작품(롱품·숏품)을 묶어 유니버스, 옴니버스 등으로 통합합니다.
  * 내 작품은 바로 들어가고, 다른 작가의 작품은 그 작가가 승인해야 독자에게 보입니다.
+ * 연결: PackageController(편집), WorkService.detail(독자 화면은 view) → 이 클래스 → package_item, package_link 테이블
  */
 @Service
 @Transactional(readOnly = true)
@@ -77,6 +78,7 @@ public class PackageService {
         return WorkCard.from(saved);
     }
 
+    /** 내 작품은 바로 승인되고, 다른 작가의 작품은 PENDING으로 넣고 알림을 보냅니다. */
     @Transactional
     public PackageItemView addItem(Long packageId, AddItemRequest request, Long userId) {
         Work pkg = owned(packageId, userId);
@@ -101,6 +103,7 @@ public class PackageService {
         return PackageItemView.from(item);
     }
 
+    /** 구성 작품의 역할과 메모 수정 */
     @Transactional
     public PackageItemView updateItem(Long packageId, Long itemId, UpdateItemRequest request, Long userId) {
         owned(packageId, userId);
@@ -143,6 +146,7 @@ public class PackageService {
         recount(pkg);
     }
 
+    /** 같은 패키지 안의 서로 다른 두 작품을 잇습니다. */
     @Transactional
     public PackageLinkView addLink(Long packageId, AddLinkRequest request, Long userId) {
         owned(packageId, userId);
@@ -155,6 +159,7 @@ public class PackageService {
                 request.type(), WorkService.blankToNull(request.label()))));
     }
 
+    /** 관계선 삭제 */
     @Transactional
     public void removeLink(Long packageId, Long linkId, Long userId) {
         owned(packageId, userId);
@@ -162,6 +167,7 @@ public class PackageService {
                 .orElseThrow(() -> new NotFoundException("연결을 찾을 수 없습니다: " + linkId)));
     }
 
+    /** 내 작품에 들어온 편입 요청 목록 */
     public List<PackageRequest> pendingFor(Long userId) {
         return items.findPendingFor(userId).stream().map(i -> {
             Work pkg = works.findWithAuthor(i.getPackageWorkId()).orElseThrow();
@@ -228,12 +234,14 @@ public class PackageService {
                 .toList();
     }
 
+    /** 패키지 주인인지 확인합니다. 아니면 404입니다. */
     private Work owned(Long packageId, Long userId) {
         return works.findWithAuthor(Objects.requireNonNull(packageId))
                 .filter(w -> w.getKind() == Work.Kind.PACKAGE && w.getAuthor().getId().equals(userId))
                 .orElseThrow(() -> new NotFoundException("패키지를 찾을 수 없습니다: " + packageId));
     }
 
+    /** 이 패키지에 속한 항목인지 확인합니다. */
     private PackageItem item(Long packageId, Long itemId) {
         return items.findByIdAndPackageWorkId(itemId, packageId)
                 .orElseThrow(() -> new NotFoundException("패키지 항목을 찾을 수 없습니다: " + itemId));

@@ -27,10 +27,13 @@ import java.util.Set;
 
 /**
  * JWT 인증 (기획서 §7.1, docs/plan/auth.md). 프로젝트 소유자 검사는 OwnershipInterceptor가 합니다.
+ * 필터 순서: MetricsTokenFilter·WebSocketTokenFilter → Bearer 토큰 인증(JwtConfig.jwtDecoder) → RateLimitFilter → 컨트롤러
+ * 서버 세션을 두지 않으므로 CSRF는 끄고, 매 요청을 토큰으로 인증합니다.
  */
 @Configuration
 public class SecurityConfig {
 
+    /** 공개 경로와 로그인이 필요한 경로를 나눕니다. 목록에 없는 /api/v1 경로는 모두 로그인이 필요합니다. */
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationEntryPoint problemEntryPoint,
                                             RateLimitProperties rateLimit, ObjectMapper objectMapper, JdbcTemplate jdbc,
@@ -84,6 +87,7 @@ public class SecurityConfig {
         };
     }
 
+    /** 사용자 웹(FRONTEND_ORIGIN)과 콘솔(CONSOLE_ORIGIN)에서 온 브라우저 요청만 허용합니다. */
     @Bean
     CorsConfigurationSource corsConfigurationSource(
             @Value("${storyforge.cors.allowed-origins}") List<String> allowedOrigins) {

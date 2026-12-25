@@ -21,6 +21,7 @@ import java.util.List;
 /**
  * 한글이 깨지지 않도록 나눔고딕(OFL, resources/fonts)을 PDF에 내장합니다.
  * 기울임 글꼴은 없어서 기울임은 일반체로 나옵니다.
+ * PDF 작성기. 호출: ExportService.render
  */
 @Component
 class ManuscriptPdfWriter {
@@ -28,6 +29,7 @@ class ManuscriptPdfWriter {
     private final BaseFont regular = font("fonts/NanumGothic-Regular.ttf");
     private final BaseFont bold = font("fonts/NanumGothic-Bold.ttf");
 
+    /** 글꼴 파일을 읽어 PDF에 내장할 글꼴로 만듭니다. */
     private static BaseFont font(String path) {
         try (var in = new ClassPathResource(path).getInputStream()) {
             return BaseFont.createFont(path, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, in.readAllBytes(), null);
@@ -36,6 +38,7 @@ class ManuscriptPdfWriter {
         }
     }
 
+    /** A4 문서를 만들고 챕터마다 새 쪽을 엽니다. */
     byte[] write(List<Block> blocks) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document doc = new Document(PageSize.A4, 64, 64, 72, 72);
@@ -51,6 +54,7 @@ class ManuscriptPdfWriter {
         return out.toByteArray();
     }
 
+    /** 블록 종류에 맞춰 크기·여백을 정합니다. DOCX와 같은 모양을 따릅니다. */
     private Paragraph paragraph(Block block) {
         Paragraph p = new Paragraph();
         float size = 11;

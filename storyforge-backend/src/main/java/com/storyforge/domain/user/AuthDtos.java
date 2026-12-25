@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 
+/** 인증 API의 요청·응답. 사용: AuthController, AuthService, TokenService, AccountPolicy */
 public final class AuthDtos {
 
     private AuthDtos() {
@@ -33,6 +34,7 @@ public final class AuthDtos {
                                boolean admin, boolean termsAccepted, boolean emailVerified) {
     }
 
+    /** 액세스 토큰과 갱신 토큰 한 쌍, 내 정보 */
     public record AuthResponse(String accessToken, String tokenType, Instant expiresAt, UserResponse user,
                                String refreshToken, Instant refreshExpiresAt) {
     }

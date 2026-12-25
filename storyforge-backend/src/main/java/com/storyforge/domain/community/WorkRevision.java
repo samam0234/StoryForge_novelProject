@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
-/** 게시본 변경 이력 */
+/**
+ * 게시본 변경 이력
+ * 게시·동기화·본문 수정 때 WorkService가 한 건씩 남깁니다.
+ */
 @Entity
 @Table(name = "work_revision")
 public class WorkRevision {

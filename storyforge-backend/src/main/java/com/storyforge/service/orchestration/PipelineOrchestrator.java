@@ -45,6 +45,9 @@ import static com.storyforge.domain.project.ProjectStatus.*;
 /**
  * 파이프라인 오케스트레이션 (기획서 §7.2).
  * DB 작업은 짧은 트랜잭션으로 나누고, FastAPI 호출은 트랜잭션 밖에서 합니다.
+ * 연결: BibleController·OutlineController·ChapterController → 이 클래스
+ * 사용: PipelineStateMachine(상태), BibleService·OutlineService·ChapterService(저장), AiServiceClient(생성·검증), ActivityService(작업 기록)
+ * 공통 흐름: 상태 확인과 요청 준비(트랜잭션) → AI 호출 → 상태 재확인과 저장(트랜잭션)
  */
 @Service
 public class PipelineOrchestrator {
@@ -78,12 +81,14 @@ public class PipelineOrchestrator {
 
     // ───────────── Story Bible ─────────────
 
+    /** AI로 Story Bible 초안을 만듭니다. 다시 생성하면 새 버전으로 교체합니다. */
     public BibleResponse generateBible(Long projectId, String prompt) {
         ProjectInfo info = inTx(s -> {
             Project p = projectService.load(projectId);
             stateMachine.requireIn(p, BIBLE_DRAFT);
             return projectInfo(p);
         });
+        // 응답을 기다리는 동안 DB 연결을 잡지 않도록 트랜잭션 밖에서 부릅니다.
         BibleGenerateResponse generated = ai.generateBible(new BibleGenerateRequest(info, prompt));
         return inTx(s -> {
             Project p = projectService.load(projectId);
@@ -101,6 +106,7 @@ public class PipelineOrchestrator {
         });
     }
 
+    /** 사용자가 직접 고친 Bible을 저장합니다. 바뀐 글자가 있으면 수동 작업으로 기록합니다. */
     public BibleResponse updateBible(Long projectId, UpdateBibleRequest request) {
         return inTx(s -> {
             Project p = projectService.load(projectId);
@@ -117,6 +123,7 @@ public class PipelineOrchestrator {
         });
     }
 
+    /** BIBLE_DRAFT → BIBLE_CONFIRMED. 이후 Bible은 고칠 수 없습니다. */
     public void confirmBible(Long projectId) {
         tx.executeWithoutResult(s -> {
             Project p = projectService.load(projectId);
@@ -128,6 +135,7 @@ public class PipelineOrchestrator {
 
     // ───────────── Outline ─────────────
 
+    /** 확정된 Bible로 Outline을 만듭니다. 처음이면 OUTLINE_DRAFT로 옮기고, 이미 초안이면 교체만 합니다. */
     public OutlineResponse generateOutline(Long projectId, int chapterCount) {
         OutlineGenerateRequest request = inTx(s -> {
             Project p = projectService.load(projectId);
@@ -148,6 +156,7 @@ public class PipelineOrchestrator {
         });
     }
 
+    /** 순서 변경을 포함한 Outline 직접 수정 */
     public OutlineResponse updateOutline(Long projectId, List<OutlineChapter> chapters) {
         return inTx(s -> {
             Project p = projectService.load(projectId);
@@ -163,6 +172,7 @@ public class PipelineOrchestrator {
         });
     }
 
+    /** OUTLINE_DRAFT → OUTLINE_CONFIRMED. 이때부터 챕터를 생성할 수 있습니다. */
     public void confirmOutline(Long projectId) {
         tx.executeWithoutResult(s -> {
             Project p = projectService.load(projectId);
@@ -176,9 +186,11 @@ public class PipelineOrchestrator {
 
     // ───────────── Chapter ─────────────
 
+    /** 생성을 시작할 때의 상태와 컨텍스트. 실패하면 previousStatus로 되돌립니다. */
     private record Prepared(Long projectId, int number, ProjectStatus previousStatus, ChapterContext context) {
     }
 
+    /** 재검증 요청과 그때의 챕터 버전 */
     private record PreparedReview(ChapterReviewRequest request, long version) {}
 
     /**
@@ -187,6 +199,7 @@ public class PipelineOrchestrator {
      */
     public Flux<ServerSentEvent<Object>> generateChapter(Long projectId, int number) {
         Prepared prepared = inTx(s -> prepareChapter(projectId, number));
+        // 저장 완료나 실패 처리가 끝났는지 표시해 복구가 두 번 실행되지 않게 합니다.
         AtomicBoolean finished = new AtomicBoolean(false);
 
         return ai.generateChapter(prepared.context())
@@ -195,6 +208,7 @@ public class PipelineOrchestrator {
                     String data = Objects.requireNonNullElse(event.data(), "");
                     return switch (type) {
                         case "token" -> Mono.just(sse("token", Map.of("text", data)));
+                        // 저장은 블로킹 작업이라 별도 스레드에서 합니다.
                         case "done" -> Mono.fromCallable(() -> completeChapter(prepared, data))
                                 .subscribeOn(Schedulers.boundedElastic())
                                 .doOnSuccess(r -> finished.set(true))
@@ -213,6 +227,7 @@ public class PipelineOrchestrator {
                             .subscribeOn(Schedulers.boundedElastic())
                             .then(Mono.just(sse("error", Map.of("message", userMessage(e)))));
                 })
+                // 사용자가 화면을 닫거나 생성을 멈춘 경우입니다.
                 .doOnCancel(() -> {
                     if (finished.compareAndSet(false, true)) {
                         Schedulers.boundedElastic().schedule(() -> revert(prepared));
@@ -220,6 +235,7 @@ public class PipelineOrchestrator {
                 });
     }
 
+    /** 순서와 상태를 확인하고 컨텍스트를 만든 뒤 CHAPTER_GENERATING으로 옮깁니다. */
     private Prepared prepareChapter(Long projectId, int number) {
         Project p = projectService.load(projectId);
         stateMachine.requireIn(p, OUTLINE_CONFIRMED, CHAPTER_REVIEW);
@@ -237,6 +253,7 @@ public class PipelineOrchestrator {
         return new Prepared(projectId, number, previousStatus, context);
     }
 
+    /** AI의 done 결과를 초안과 리포트로 저장하고 CHAPTER_REVIEW로 옮깁니다. */
     private ChapterResponse completeChapter(Prepared prepared, String doneJson) {
         ChapterGenerateResult result = objectMapper.readValue(doneJson, ChapterGenerateResult.class);
         Map<String, Object> contextMap = objectMapper.convertValue(prepared.context(), new TypeReference<>() {
@@ -271,6 +288,7 @@ public class PipelineOrchestrator {
      * AI 호출이 실패하면 승인하지 않습니다. 재검증에서 심각한 이슈가 나오면 결과를 저장하고 승인을 멈춰 사용자에게 보여 줍니다.
      */
     public ChapterResponse confirmChapter(Long chapterId) {
+        // 1. 승인할 수 있는지 확인하고, 재검증이 필요하면 요청을 준비합니다.
         PreparedReview review = tx.execute(s -> {
             Chapter chapter = chapterService.load(chapterId);
             requireConfirmable(chapter);
@@ -282,6 +300,7 @@ public class PipelineOrchestrator {
             return new PreparedReview(new ChapterReviewRequest(context, chapter.getTitle(), chapter.getContent()),
                     chapter.getVersion());
         });
+        // 2. 고친 원고를 AI로 다시 요약·검증합니다 (트랜잭션 밖).
         if (review != null) {
             ChapterReviewResult result = ai.reviewChapter(review.request());
             ContinuityResult report = result.report() == null ? new ContinuityResult(List.of(), 0) : result.report();
@@ -299,6 +318,7 @@ public class PipelineOrchestrator {
             if (chapter.isNeedsReview()) {
                 throw new InvalidStateException("검증하는 동안 본문이 바뀌었습니다. 다시 승인해 주세요.");
             }
+            // 3. 승인합니다. 마지막 챕터면 프로젝트를 완료합니다.
             int confirmed = chapterService.confirmedCount(p.getId());
             chapter.confirm();
             p.touch();
@@ -310,6 +330,7 @@ public class PipelineOrchestrator {
         });
     }
 
+    /** 검토 단계의 초안이며 앞 챕터가 모두 승인됐는지 확인합니다. */
     private void requireConfirmable(Chapter chapter) {
         Project p = chapter.getProject();
         stateMachine.requireIn(p, CHAPTER_REVIEW);
@@ -323,6 +344,7 @@ public class PipelineOrchestrator {
 
     /**
      * 검토 중인 초안의 인용 구간만 바꿉니다. 상태를 옮기거나 승인하지 않습니다.
+     * 연결: AiServiceClient.reviseSpan(대체 문장) → SpanRewrite(한 곳 교체) → ChapterService.edit(저장·재검증 표시)
      */
     public ChapterResponse reviseSpan(Long chapterId, String evidence, String suggestion) {
         if (evidence == null || evidence.isBlank() || suggestion == null || suggestion.isBlank()) {
@@ -350,7 +372,10 @@ public class PipelineOrchestrator {
         });
     }
 
-    /** 컨텍스트 패키지: Bible + Outline 해당 장 + 확정된 이전 챕터 요약 + 열린 복선 (기획서 §6.3) */
+    /**
+     * 컨텍스트 패키지: Bible + Outline 해당 장 + 확정된 이전 챕터 요약 + 열린 복선 (기획서 §6.3)
+     * 생성과 재검증이 같은 컨텍스트를 씁니다. 복선·인물·설정 단서는 StoryContextHints가 고릅니다.
+     */
     private ChapterContext chapterContext(Project p, int number, List<OutlineChapter> outlineChapters) {
         List<PreviousChapter> previous = chapterService.confirmedBefore(p.getId(), number).stream()
                 .map(c -> new PreviousChapter(c.getNumber(), c.getTitle(), c.getSummary(),
@@ -364,6 +389,7 @@ public class PipelineOrchestrator {
                 StoryContextHints.relatedSettings(bible, previous, current));
     }
 
+    /** 바로 앞 장의 마지막 1,200자. 이모지가 깨지지 않게 코드 포인트로 자릅니다. */
     private static String endingExcerpt(String content) {
         if (content == null) return null;
         int count = content.codePointCount(0, content.length());
@@ -382,11 +408,13 @@ public class PipelineOrchestrator {
         return String.valueOf(BibleSnapshot.from(b));
     }
 
+    /** 프로젝트 설정을 AI 요청 모양으로 바꿉니다. */
     private static ProjectInfo projectInfo(Project p) {
         return new ProjectInfo(p.getTitle(), p.getGenre(), p.getModel(), p.getDefaultTone(),
                 p.getForm().name(), p.getCreativeBrief());
     }
 
+    /** Story Bible을 AI 요청 모양으로 바꿉니다. */
     private static BibleInfo bibleInfo(StoryBible b) {
         return new BibleInfo(b.getWorldSetting(), b.getTheme(), b.getTone(),
                 b.getCharacters().stream()
@@ -399,6 +427,7 @@ public class PipelineOrchestrator {
         return ServerSentEvent.builder(Objects.requireNonNull(data)).event(Objects.requireNonNull(event)).build();
     }
 
+    /** 내부 오류 내용은 숨기고 사용자에게 보여도 되는 문구만 보냅니다. */
     private static String userMessage(Throwable e) {
         if (e instanceof InvalidStateException) {
             return e.getMessage();

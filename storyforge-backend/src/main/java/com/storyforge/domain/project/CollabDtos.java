@@ -9,7 +9,10 @@ import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 
-/** 공동 창작 API. 응답에 이메일은 넣지 않습니다. */
+/**
+ * 공동 창작 API. 응답에 이메일은 넣지 않습니다.
+ * 사용: CollaborationController, CollaborationService
+ */
 public final class CollabDtos {
 
     private CollabDtos() {
@@ -18,10 +21,12 @@ public final class CollabDtos {
     public record InviteRequest(@NotBlank @Email @Size(max = 200) String email) {
     }
 
+    /** 초대 한 건. status는 PENDING 또는 ACCEPTED입니다. */
     public record CollaboratorView(Long id, Long projectId, String projectTitle, UserSummary user,
                                    String status, Instant createdAt) {
     }
 
+    /** 작업 커밋 요청. 오프셋은 quote 안에서 강조할 구간입니다. */
     public record CommitRequest(
             @NotBlank @Size(max = 500) String message,
             @NotNull @Pattern(regexp = "BIBLE|OUTLINE|CHAPTER") String target,

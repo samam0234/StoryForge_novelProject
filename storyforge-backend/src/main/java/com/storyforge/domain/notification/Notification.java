@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
-/** 알림. 링크는 앱 안 경로만 저장합니다. */
+/**
+ * 알림. 링크는 앱 안 경로만 저장합니다.
+ * 저장: NotificationService. readAt이 비어 있으면 읽지 않은 알림입니다.
+ */
 @Entity
 @Table(name = "notification")
 public class Notification {
