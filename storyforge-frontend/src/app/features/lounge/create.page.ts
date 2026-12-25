@@ -19,7 +19,13 @@ import { UserChipComponent } from '../../shared/components/user-chip/user-chip.c
 import { ProjectCreateDialog } from '../projects/project-create.dialog';
 import { PostEditDialog } from './post-edit.dialog';
 
-/** 창작하기: 새 작품 시작과 창작 라운지(일반 커뮤니티 게시판) */
+/**
+ * 창작하기: 새 작품 시작과 창작 라운지(일반 커뮤니티 게시판)
+ * 연결: /create → 이 화면
+ * - 새 작품: ProjectCreateDialog → StoryforgeApi.createProject → 프로젝트 화면
+ * - 라운지 글: PostEditDialog → CommunityApi.createPost → PostDetailPage
+ * - 함께 쓰기 초대: CommunityApi.invitations → CollaborationController
+ */
 @Component({
   selector: 'sf-create-page',
   imports: [
@@ -277,6 +283,7 @@ export class CreatePage {
 
   constructor() {
     effect(() => {
+      // 분류·검색어·페이지가 바뀌면 글 목록을 다시 읽습니다.
       this.reload();
       const category = this.category();
       this.api
@@ -290,6 +297,7 @@ export class CreatePage {
         });
     });
     effect(() => {
+      // 받은 초대는 로그인했을 때만 읽습니다.
       if (!this.auth.isLoggedIn()) {
         this.invitations.set([]);
         return;
@@ -298,6 +306,7 @@ export class CreatePage {
     });
   }
 
+  /** 초대를 수락하면 그 프로젝트의 원고를 함께 볼 수 있습니다. */
   protected accept(item: Collaborator): void {
     this.api.acceptInvitation(item.id).subscribe({
       next: () => {
@@ -339,6 +348,7 @@ export class CreatePage {
     return false;
   }
 
+  /** 장편·단편이나 장르를 고른 채로 프로젝트 만들기 창을 엽니다. */
   protected start(form: ProjectForm, genre?: string): void {
     if (!this.requireLogin()) return;
     this.dialog
@@ -353,6 +363,7 @@ export class CreatePage {
       });
   }
 
+  /** 새 글을 쓰고 그 글로 이동합니다. */
   protected write(): void {
     if (!this.requireLogin()) return;
     this.dialog

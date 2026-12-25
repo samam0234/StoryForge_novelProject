@@ -14,7 +14,11 @@ import { ReviewDiffComponent } from '../../shared/components/review-diff/review-
 import { WorkGraphComponent } from '../../shared/components/work-graph/work-graph.component';
 import { ProjectContext } from './project-context';
 
-/** 프로젝트 작업 기록과, 참여자만 보는 작업 커밋 */
+/**
+ * 프로젝트 작업 기록과, 참여자만 보는 작업 커밋
+ * 연결: 작업 기록 탭 → 이 화면 → CommunityApi → ProjectCommunityController(기록), CollaborationController(초대·커밋)
+ * 표시는 WorkGraphComponent, ReviewDiffComponent, CommitGraphComponent가 맡습니다.
+ */
 @Component({
   selector: 'sf-project-activity-page',
   imports: [
@@ -148,6 +152,7 @@ export class ProjectActivityPage {
   protected readonly members = signal<Collaborator[]>([]);
   protected readonly commits = signal<WorkCommit[]>([]);
   protected readonly review = signal<ActivityReview | null>(null);
+  // 프로젝트 주인인지. 함께 쓰는 사람(COLLABORATOR)과 구분합니다.
   protected readonly isOwner = signal(false);
 
   protected email = '';
@@ -169,6 +174,7 @@ export class ProjectActivityPage {
     });
   }
 
+  /** 작업 기록 하나를 눌렀을 때 앞뒤 본문을 읽어 비교해 보여 줍니다. */
   protected openReview(eventId: number): void {
     const id = this.ctx.projectId();
     if (id == null) return;
@@ -178,6 +184,7 @@ export class ProjectActivityPage {
     });
   }
 
+  /** 이메일로 함께 쓸 사람을 초대합니다. 상대는 CreatePage에서 수락합니다. */
   protected invite(): void {
     const id = this.ctx.projectId();
     const email = this.email.trim();
@@ -192,6 +199,7 @@ export class ProjectActivityPage {
     });
   }
 
+  /** 작업 커밋을 남깁니다. 인용문이 있을 때만 강조 범위를 함께 보냅니다. */
   protected saveCommit(): void {
     const id = this.ctx.projectId();
     const message = this.message.trim();

@@ -7,13 +7,17 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { CLONE_MODES, CloneMode } from '../../core/models/community';
 
+/** allowed는 작가의 Clone 정책에 따라 서버가 허용한 범위입니다. */
 export interface CloneDialogData {
   title: string;
   revision: number;
   allowed: CloneMode[];
 }
 
-/** Clone 범위 선택. 결과 {mode, title}을 닫을 때 돌려줍니다. */
+/**
+ * Clone 범위 선택. 결과 {mode, title}을 닫을 때 돌려줍니다.
+ * 연결: WorkDetailPage.openClone이 열고, 받은 결과로 CommunityApi.cloneWork를 호출합니다.
+ */
 @Component({
   selector: 'sf-clone-dialog',
   imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule],

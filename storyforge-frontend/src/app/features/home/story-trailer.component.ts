@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 
 /**
  * 메인 화면용 짧은 소개. 기획서의 생성 순서를 보여 주며, 검토를 건너뛰지 않습니다.
+ * 연결: HomePage의 소개 구역. 서버를 호출하지 않습니다.
  */
 @Component({
   selector: 'sf-story-trailer',
@@ -192,6 +193,7 @@ export class StoryTrailer {
     this.playing.update((value) => !value);
   }
 
+  /** run 값을 바꿔 애니메이션을 처음부터 다시 시작합니다. */
   protected replay(): void {
     this.playing.set(true);
     this.run.update((value) => value + 1);

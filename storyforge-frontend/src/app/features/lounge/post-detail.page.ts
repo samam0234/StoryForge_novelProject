@@ -15,7 +15,10 @@ import { CommentThreadComponent } from '../board/comment-thread.component';
 import { ReportDialog, ReportDialogData } from '../moderation/report.dialog';
 import { PostEditDialog } from './post-edit.dialog';
 
-/** 라운지 게시글 읽기 */
+/**
+ * 라운지 게시글 읽기
+ * 연결: /posts/:postId → 이 화면 → CommunityApi → PostController. 댓글은 CommentThreadComponent가 맡습니다.
+ */
 @Component({
   selector: 'sf-post-detail-page',
   imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, UserChipComponent, CommentThreadComponent],
@@ -112,6 +115,7 @@ export class PostDetailPage {
     return labelOf(POST_CATEGORIES, c);
   }
 
+  /** CommentThreadComponent가 알려 준 댓글 수를 반영합니다. */
   protected commentCount(count: number): void {
     const p = this.post();
     if (p) this.post.set({ ...p, card: { ...p.card, commentCount: count } });
@@ -141,6 +145,7 @@ export class PostDetailPage {
     this.dialog.open(ReportDialog, { data, maxWidth: '95vw' });
   }
 
+  /** PostEditDialog에 지금 내용을 채워 열고, 저장하면 화면만 바꿉니다. */
   protected edit(): void {
     const p = this.post();
     if (!p) return;

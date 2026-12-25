@@ -11,6 +11,7 @@ const DAY_MS = 86_400_000;
 /**
  * 작업 그래프: 수동·에이전트 비율, 날짜별 막대(누르면 그날 작업만), 작업 기록 표.
  * 막대는 작업 횟수, 비율은 횟수와 변경 글자 수를 함께 보여 줍니다.
+ * 연결: WorkDetailPage, ProjectActivityPage → 이 컴포넌트. review로 고른 기록을 알리면 ProjectActivityPage가 앞뒤 본문을 읽습니다.
  */
 @Component({
   selector: 'sf-work-graph',
@@ -413,6 +414,7 @@ export class WorkGraphComponent {
   protected readonly hovered = signal<GraphDay | null>(null);
   protected readonly selectedEvent = signal<number | null>(null);
 
+  // 직접 한 작업의 비율(%): 횟수 기준과 글자 수 기준
   protected readonly eventShare = computed(() => share(this.graph().manual.events, this.graph().agent.events));
   protected readonly charShare = computed(() => share(this.graph().manual.chars, this.graph().agent.chars));
 
@@ -434,6 +436,7 @@ export class WorkGraphComponent {
 
   protected readonly maxCount = computed(() => Math.max(1, ...this.columns().map((c) => c.manual + c.agent)));
 
+  // 기록 표. 막대를 누르면 그날 것만, 아니면 보이는 기간의 기록을 보여 줍니다.
   protected readonly rows = computed(() => {
     const day = this.selectedDay();
     const events = this.graph().events;
@@ -442,6 +445,7 @@ export class WorkGraphComponent {
     return first ? events.filter((e) => e.day >= first) : [];
   });
 
+  /** 기간을 바꾸면 고른 날짜를 풉니다. */
   protected setRange(range: Range): void {
     this.range.set(range);
     this.selectedDay.set(null);
@@ -456,6 +460,7 @@ export class WorkGraphComponent {
   }
 }
 
+/** 전체에서 직접 한 작업이 차지하는 비율(%). 기록이 없으면 0입니다. */
 function share(manual: number, agent: number): number {
   const total = manual + agent;
   return total ? Math.round((manual / total) * 100) : 0;

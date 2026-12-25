@@ -8,7 +8,10 @@ import { Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/api/storyforge-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 
-/** 로그인 / 회원가입 (docs/plan/auth.md) */
+/**
+ * 로그인 / 회원가입 (docs/plan/auth.md)
+ * 연결: authGuard·401 처리(returnUrl), 메인의 시작하기(start) → 이 화면 → AuthService.login·register → AuthController
+ */
 @Component({
   selector: 'sf-login-page',
   imports: [FormsModule, RouterLink, MatCheckboxModule, MatButtonModule, MatFormFieldModule, MatInputModule],
@@ -124,6 +127,7 @@ export class LoginPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  // 로그인 전에 보려던 주소. 로그인하면 이곳으로 돌아갑니다.
   readonly returnUrl = input<string>();
   /** `?start=register`이면 회원가입으로 엽니다 (메인 페이지의 시작하기). */
   readonly start = input<string>();
@@ -140,6 +144,7 @@ export class LoginPage implements OnInit {
     if (this.start() === 'register') this.mode.set('register');
   }
 
+  /** 가입은 비밀번호 8자 이상, 이름, 약관 동의까지 필요합니다. */
   protected canSubmit(): boolean {
     if (!this.email.trim() || !this.password) return false;
     return this.mode() === 'login' || (this.password.length >= 8 && !!this.displayName.trim() && this.acceptTerms);
@@ -150,6 +155,7 @@ export class LoginPage implements OnInit {
     this.error.set(null);
   }
 
+  /** 성공하면 returnUrl로, 없으면 내 프로젝트로 이동합니다. */
   protected submit(): void {
     if (!this.canSubmit() || this.busy()) return;
     this.busy.set(true);

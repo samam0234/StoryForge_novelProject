@@ -26,7 +26,11 @@ interface ChapterDraft {
 
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
-/** Outline 관리 (기획서 §6.2, §9.6 3번) */
+/**
+ * Outline 관리 (기획서 §6.2, §9.6 3번)
+ * 연결: ProjectShellPage의 Outline 탭 → 이 화면 → StoryforgeApi → OutlineController → PipelineOrchestrator(생성·확정)
+ * 순서: 생성(AI) → 직접 편집·재배치 → 저장 → 확정. 확정하면 읽기 전용이 됩니다.
+ */
 @Component({
   selector: 'sf-outline-page',
   imports: [
@@ -188,6 +192,7 @@ export class OutlinePage {
   protected readonly canGenerate = computed(() => this.ctx.is('BIBLE_CONFIRMED', 'OUTLINE_DRAFT'));
   protected readonly lines = lines;
   protected chapterCount = 10;
+  // 기본 챕터 수를 적용한 프로젝트
   private countSetFor: number | null = null;
 
   constructor() {
@@ -216,6 +221,7 @@ export class OutlinePage {
     this.dirty.set(true);
   }
 
+  /** 끌어다 놓아 순서를 바꿉니다. 저장해야 서버에 반영됩니다. */
   protected drop(e: CdkDragDrop<ChapterDraft[]>): void {
     const list = [...this.chapters()];
     moveItemInArray(list, e.previousIndex, e.currentIndex);
@@ -233,6 +239,7 @@ export class OutlinePage {
     this.touch();
   }
 
+  /** 확정된 Bible로 AI가 Outline을 만듭니다. 기존 Outline은 덮어씁니다. */
   protected generate(): void {
     const id = this.ctx.projectId();
     if (id == null) return;
@@ -252,6 +259,7 @@ export class OutlinePage {
     });
   }
 
+  /** 확정하면 챕터를 생성할 수 있습니다 (OUTLINE_DRAFT → OUTLINE_CONFIRMED). */
   protected confirm(): void {
     const id = this.ctx.projectId();
     if (id == null) return;
@@ -265,6 +273,7 @@ export class OutlinePage {
     this.router.navigate(['/projects', this.ctx.projectId(), 'chapters']);
   }
 
+  /** 서버 응답을 편집용 텍스트로 바꿉니다. */
   private apply(o: Outline | null): void {
     this.dirty.set(false);
     this.chapters.set(
@@ -278,6 +287,7 @@ export class OutlinePage {
     );
   }
 
+  /** 편집용 텍스트를 서버 형식으로 바꿉니다. 챕터 번호는 지금 순서대로 다시 매깁니다. */
   private toModel(): OutlineChapter[] {
     return this.chapters().map((c, i) => ({
       order: i + 1,
@@ -289,6 +299,7 @@ export class OutlinePage {
     }));
   }
 
+  /** 요청 공통 처리: 버튼 잠금 → 성공 처리 또는 오류 안내 */
   private run<T>(obs: Observable<T>, onOk: (v: T) => void): void {
     this.busy.set(true);
     obs.subscribe({

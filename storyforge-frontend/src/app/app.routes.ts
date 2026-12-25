@@ -1,7 +1,12 @@
 import { Routes } from '@angular/router';
 import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guard';
 
+/**
+ * 주소 → 화면 연결표. 화면은 처음 열 때 따로 내려받습니다(loadComponent).
+ * 연결: app.config.ts → 이 표 → ShellComponent의 router-outlet. 접근 제한은 auth.guard.ts의 가드가 맡습니다.
+ */
 export const routes: Routes = [
+  // 메일 링크로 들어오는 화면이라 로그인 여부와 관계없이 열립니다.
   { path: 'account-mail', loadComponent: () => import('./features/auth/account-mail.page').then(m => m.AccountMailPage) },
   {
     path: 'login',
@@ -49,6 +54,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage),
   },
   {
+    // 신고 관리. 관리자만 들어갑니다.
     path: 'admin',
     canActivate: [adminGuard],
     loadComponent: () => import('./features/moderation/admin-reports.page').then((m) => m.AdminReportsPage),
@@ -79,6 +85,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/profile/account-settings.page').then((m) => m.AccountSettingsPage),
   },
   {
+    // 프로젝트 작업 공간. ProjectShellPage가 상단과 탭을 그리고, 아래 children이 탭 내용으로 들어갑니다.
     path: 'projects/:projectId',
     canActivate: [authGuard],
     loadComponent: () => import('./features/projects/project-shell.page').then((m) => m.ProjectShellPage),
@@ -114,5 +121,6 @@ export const routes: Routes = [
       },
     ],
   },
+  // 없는 주소는 메인으로 보냅니다.
   { path: '**', redirectTo: '' },
 ];

@@ -2,17 +2,22 @@
 
 import { BibleSnapshot, OutlineChapter } from './models';
 
+/** 작품 종류: 롱품(장편), 숏품(단편), 패키지포지(묶음). 이 구역의 값은 백엔드 enum 이름과 같아야 합니다. */
 export type WorkKind = 'LONG' | 'SHORT' | 'PACKAGE';
 export type Visibility = 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
+/** 작가가 정하는 Clone 허용 범위 */
 export type ClonePolicy = 'OPEN' | 'WORLD_ONLY' | 'CLOSED';
+/** Clone할 때 실제로 가져오는 범위 */
 export type CloneMode = 'WORLD' | 'PLOT' | 'FULL';
 export type PackageType = 'UNIVERSE' | 'OMNIBUS' | 'ANTHOLOGY' | 'SAGA' | 'CROSSOVER' | 'SPINOFF' | 'CUSTOM';
 export type ItemRole = 'MAIN' | 'SIDE' | 'PREQUEL' | 'SEQUEL' | 'SPINOFF' | 'INTERLUDE';
 export type LinkType = 'CONTINUES' | 'SAME_WORLD' | 'SHARED_CHARACTER' | 'SAME_EVENT' | 'REFERENCES';
 export type ShareChannel = 'LINK' | 'X' | 'FACEBOOK' | 'KAKAO' | 'BLOG' | 'EMAIL' | 'COMMUNITY' | 'OTHER';
 export type PostCategory = 'FREE' | 'TIP' | 'QUESTION' | 'RECRUIT' | 'SHOWCASE';
+/** 작업 주체. 사람이 직접 했으면 MANUAL, AI가 했으면 AGENT입니다. */
 export type Actor = 'MANUAL' | 'AGENT';
 
+// 화면 레이블과 선택지. 서버 값(value)에 한국어 이름과 설명을 붙입니다.
 export const KIND_LABEL: Record<WorkKind, string> = { LONG: '롱품', SHORT: '숏품', PACKAGE: '패키지포지' };
 export const VISIBILITY_OPTIONS: { value: Visibility; label: string; hint: string }[] = [
   { value: 'PUBLIC', label: '공개', hint: '게시판과 프로필에 보입니다' },
@@ -75,6 +80,7 @@ export const GENRES = [
   '역사', '대체역사', '디스토피아', '아포칼립스', '일상·힐링', '성장', '청춘', '느와르', '스팀펑크', '신화',
 ];
 
+/** 선택지 목록에서 값의 한국어 이름을 찾습니다. 없으면 빈 문자열입니다. */
 export function labelOf<T extends string>(options: { value: T; label: string }[], value: T | null | undefined): string {
   return options.find((o) => o.value === value)?.label ?? '';
 }
@@ -85,6 +91,7 @@ export interface UserSummary {
   avatarColor: string | null;
 }
 
+/** 페이지 단위 목록의 공통 응답. page는 0부터 셉니다. */
 export interface PageResponse<T> {
   items: T[];
   total: number;
@@ -92,6 +99,7 @@ export interface PageResponse<T> {
   size: number;
 }
 
+/** 목록용 작품 요약 → WorkCardComponent */
 export interface WorkCard {
   id: number;
   kind: WorkKind;
@@ -134,6 +142,7 @@ export interface RevisionEntry {
   createdAt: string;
 }
 
+/** 패키지에 들어간 작품. PENDING은 원작자의 승인을 기다리는 상태입니다. */
 export interface PackageItemView {
   id: number;
   position: number;
@@ -143,6 +152,7 @@ export interface PackageItemView {
   work: WorkCard;
 }
 
+/** 패키지 작품 사이의 연결선 → PackageMapComponent */
 export interface PackageLinkView {
   id: number;
   fromItemId: number;
@@ -151,6 +161,7 @@ export interface PackageLinkView {
   label: string | null;
 }
 
+/** 패키지 등장인물. crossover는 여러 작품에 나오는 인물입니다. */
 export interface PackageCharacter {
   name: string;
   crossover: boolean;
@@ -164,6 +175,7 @@ export interface PackageView {
   characters: PackageCharacter[];
 }
 
+/** 작품 상세 화면 한 번에 필요한 정보 → WorkDetailPage */
 export interface WorkDetail {
   card: WorkCard;
   owned: boolean;
@@ -187,6 +199,7 @@ export interface WorkChapter {
   next: number | null;
 }
 
+/** 게시 요청 ← ProjectPublishPage */
 export interface PublishBody {
   kind: WorkKind;
   title: string;
@@ -198,16 +211,19 @@ export interface PublishBody {
   downloadable: boolean;
 }
 
+/** 게시 후 수정 요청 ← WorkEditPage, PackageForgePage */
 export interface UpdateWorkBody extends Omit<PublishBody, 'kind'> {
   packageType?: PackageType | null;
   worldNote?: string | null;
   coverUrl?: string | null;
 }
 
+/** AI 이어쓰기 제안 */
 export interface Suggestion {
   suggestion: string;
 }
 
+/** 작업 기록 하나의 앞뒤 본문 → ReviewDiffComponent */
 export interface ActivityReview {
   eventId: number;
   summary: string;
@@ -239,6 +255,7 @@ export interface CloneEntry {
   derivedWorkId: number | null;
 }
 
+/** 원작에서 갈라진 작품 트리와 Clone 기록 → CloneNetworkComponent */
 export interface CloneNetwork {
   rootId: number;
   nodes: NetworkNode[];
@@ -258,6 +275,7 @@ export interface UpstreamChapter {
   localContent: string | null;
 }
 
+/** 내 프로젝트와 원본의 챕터별 비교 → ProjectUpstreamPage */
 export interface UpstreamCompare {
   workId: number | null;
   title: string;
@@ -277,12 +295,14 @@ export interface ShareEntry {
   createdAt: string;
 }
 
+/** 누가 어디에 공유했는지 → ShareGraphComponent */
 export interface ShareGraph {
   total: number;
   visits: number;
   items: ShareEntry[];
 }
 
+/** 내 작품을 패키지에 넣겠다는 요청 → MyWorksPage */
 export interface PackageRequest {
   itemId: number;
   packageId: number;
@@ -312,6 +332,7 @@ export interface PostDetail {
   updatedAt: string;
 }
 
+/** 댓글. parentId가 있으면 답글입니다. */
 export interface CommentView {
   id: number;
   parentId: number | null;
@@ -333,6 +354,7 @@ export interface Celebration {
   createdAt: string;
 }
 
+/** 이슈 화면: 인기작, 달성 축하, 새 작품 → IssuesPage, HomePage */
 export interface IssueBoard {
   trending: WorkCard[];
   celebrations: Celebration[];
@@ -350,6 +372,7 @@ export interface Profile {
   stats: { works: number; likesReceived: number; clonesReceived: number; posts: number; comments: number; achievements: number };
 }
 
+/** 활동 한 건 → WorkGraphComponent의 기록 표, ProfilePage의 활동 내역 */
 export interface ActivityEntry {
   id: number;
   type: string;
@@ -374,6 +397,7 @@ export interface GraphDay {
   agentChars: number;
 }
 
+/** 수동·에이전트 작업량과 날짜별 집계 → WorkGraphComponent */
 export interface WorkGraph {
   manual: { events: number; chars: number };
   agent: { events: number; chars: number };
@@ -387,6 +411,7 @@ export interface ContributionDay {
   level: number;
 }
 
+/** 활동 잔디 → ContributionHeatmapComponent */
 export interface Contributions {
   from: string;
   to: string;
@@ -398,6 +423,7 @@ export interface Contributions {
 
 export type CommitTarget = 'BIBLE' | 'OUTLINE' | 'CHAPTER';
 
+/** 함께 쓰는 사람 또는 초대. 초대를 수락하면 ACCEPTED입니다. */
 export interface Collaborator {
   id: number;
   projectId: number;
@@ -407,6 +433,7 @@ export interface Collaborator {
   createdAt: string;
 }
 
+/** 작업 커밋 → CommitGraphComponent, CommitFocusBanner. offset은 quote 안의 강조 범위입니다. */
 export interface WorkCommit {
   id: number;
   projectId: number;
@@ -432,6 +459,7 @@ export interface Achievement {
   earnedAt: string | null;
 }
 
+/** 가이드챗 답변의 이동 버튼. route는 앱 안, external은 외부 사이트입니다. */
 export interface GuideAction {
   label: string;
   kind: 'route' | 'external';
@@ -459,6 +487,7 @@ export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
   { value: 'OTHER', label: '기타' },
 ];
 
+/** 관리자용 신고 정보 → AdminReportsPage */
 export interface ReportView {
   id: number;
   targetType: ReportTargetType;
@@ -491,6 +520,7 @@ export interface NotificationView {
   createdAt: string;
 }
 
+/** 패키지 전체 검사 결과 → PackageForgePage */
 export interface PackageReportView {
   issues: { type: string; description: string; severity: string; workTitles: string[] }[];
   score: number;

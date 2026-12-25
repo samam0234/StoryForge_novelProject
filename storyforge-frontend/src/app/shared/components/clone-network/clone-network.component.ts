@@ -3,6 +3,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CLONE_MODES, CloneMode, CloneNetwork, NetworkNode, labelOf } from '../../../core/models/community';
 
+// 작품 상자의 크기와 간격(px)
 const NODE_W = 210;
 const NODE_H = 52;
 const GAP_X = 40;
@@ -16,6 +17,7 @@ interface Placed extends NetworkNode {
 /**
  * Clone 네트워크: 원작에서 파생된 게시작 트리와 Clone 기록.
  * 공유 그래프가 "어디로 퍼졌나"라면 이 그래프는 "어떤 작품으로 갈라졌나"입니다.
+ * 연결: WorkDetailPage의 Clone 네트워크 탭 → 이 컴포넌트. 데이터는 CommunityApi.network에서 옵니다.
  */
 @Component({
   selector: 'sf-clone-network',
@@ -143,6 +145,7 @@ export class CloneNetworkComponent {
     }
     const out: Placed[] = [];
     let row = 0;
+    // 잎은 한 줄씩 차지하고, 부모는 자식들의 가운데 높이에 놓습니다.
     const walk = (n: NetworkNode, depth: number): number => {
       const kids = children.get(n.workId) ?? [];
       let y: number;
@@ -160,6 +163,7 @@ export class CloneNetworkComponent {
     return out;
   });
 
+  // 부모 상자의 오른쪽에서 자식 상자의 왼쪽으로 잇는 곡선
   protected readonly edges = computed(() => {
     const byId = new Map(this.placed().map((n) => [n.workId, n]));
     return this.placed()
@@ -189,6 +193,7 @@ export class CloneNetworkComponent {
     this.router.navigate(['/works', workId]);
   }
 
+  /** 긴 제목을 상자 폭에 맞게 줄입니다. */
   protected clip(s: string, max = 20): string {
     return s.length > max ? `${s.slice(0, max - 1)}…` : s;
   }

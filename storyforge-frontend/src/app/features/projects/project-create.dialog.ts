@@ -9,12 +9,16 @@ import { GENRES } from '../../core/models/community';
 import { ProjectForm } from '../../core/models/models';
 import { ImageDropComponent } from '../../shared/components/image-drop/image-drop.component';
 
+/** 창을 열 때 미리 골라 둘 형식과 장르 */
 export interface ProjectCreateData {
   form?: ProjectForm;
   genre?: string;
 }
 
-/** 프로젝트 생성 폼. 결과({title, genre, form})를 닫을 때 돌려줍니다. */
+/**
+ * 프로젝트 생성 폼. 결과({title, genre, form})를 닫을 때 돌려줍니다.
+ * 연결: DashboardPage.openCreate, CreatePage.start → 이 창. API 호출은 연 화면이 합니다. 표지는 ImageDropComponent가 올립니다.
+ */
 @Component({
   selector: 'sf-project-create-dialog',
   imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatButtonToggleModule, ImageDropComponent],

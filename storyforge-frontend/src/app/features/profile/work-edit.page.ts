@@ -15,7 +15,11 @@ import { CLONE_POLICY_OPTIONS, ClonePolicy, GENRES, VISIBILITY_OPTIONS, Visibili
 import { RichTextEditorComponent } from '../../shared/components/rich-text-editor/rich-text-editor.component';
 import { ImageDropComponent } from '../../shared/components/image-drop/image-drop.component';
 
-/** 게시 작품 수정: 정보, 본문 직접 수정, 프로젝트에서 업데이트 */
+/**
+ * 게시 작품 수정: 정보, 본문 직접 수정, 프로젝트에서 업데이트
+ * 연결: /me/works/:workId/edit → 이 화면 → CommunityApi → WorkController
+ * 여기서 고치는 것은 게시본입니다. 프로젝트 원고는 ChapterWorkspacePage에서 고칩니다.
+ */
 @Component({
   selector: 'sf-work-edit-page',
   imports: [
@@ -226,6 +230,7 @@ export class WorkEditPage {
   protected readonly detail = signal<WorkDetail | null>(null);
   protected readonly busy = signal(false);
   protected readonly number = signal<number | null>(null);
+  // 편집기에 넣는 값. 입력 중인 본문(chapterContent)과 나눠, 입력할 때마다 편집기가 새로 채워지지 않게 합니다.
   protected readonly loadedContent = signal('');
   protected readonly id = computed(() => Number(this.workId()));
 
@@ -246,6 +251,7 @@ export class WorkEditPage {
     effect(() => this.reload(this.id(), true));
   }
 
+  /** 작품을 다시 읽습니다. fill이면 입력 칸과 본문까지 새로 채웁니다. */
   private reload(id: number, fill = false): void {
     this.api.work(id).subscribe({
       next: (d) => {
@@ -266,6 +272,7 @@ export class WorkEditPage {
     });
   }
 
+  /** 고칠 챕터의 본문을 읽어 편집기에 넣습니다. */
   protected open(number: number): void {
     this.api.workChapter(this.id(), number).subscribe({
       next: (c) => {
@@ -298,6 +305,7 @@ export class WorkEditPage {
     );
   }
 
+  /** 프로젝트의 현재 내용으로 게시본을 덮어씁니다. */
   protected sync(): void {
     const d = this.detail();
     if (!d || !confirm('프로젝트 내용으로 게시본을 덮어쓸까요?')) return;
@@ -307,6 +315,7 @@ export class WorkEditPage {
     });
   }
 
+  /** AI 이어쓰기: 본문 끝 4000자를 보내고, 받은 제안을 본문 뒤에 붙입니다. 저장은 사용자가 합니다. */
   protected complete(): void {
     const number = this.number();
     if (number === null) return;
@@ -337,6 +346,7 @@ export class WorkEditPage {
     });
   }
 
+  /** 게시본의 챕터를 저장합니다. 메모(message)는 변경 이력에 남습니다. */
   protected saveChapter(): void {
     const number = this.number();
     if (number === null) return;
@@ -354,6 +364,7 @@ export class WorkEditPage {
     );
   }
 
+  /** 요청 공통 처리: 버튼 잠금 → 완료 안내 또는 오류 안내 */
   private run<T>(request: Observable<T>, message: string, done: () => void): void {
     this.busy.set(true);
     request.subscribe({

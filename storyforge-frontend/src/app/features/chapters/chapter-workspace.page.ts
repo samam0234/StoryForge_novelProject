@@ -22,6 +22,9 @@ import { LlmNoticeComponent } from '../guide/llm-notice.component';
 /**
  * 챕터 워크스페이스 (기획서 §9.6 4번)
  * 좌: Outline + Bible 컨텍스트 / 중앙: 에디터(스트리밍) / 우: Continuity 리포트, 캐릭터 상태 / 하단: 승인·재생성
+ * 연결: ProjectShellPage의 챕터 탭 → 이 화면
+ * - 생성: ChapterStream(SSE) / 저장·승인·구간 수정·이력: StoryforgeApi / 장면 개척: LiveChannel(웹소켓)
+ * - 받는 쪽: ChapterController → PipelineOrchestrator → FastAPI. 상태는 ProjectContext로 다른 탭과 공유합니다.
  */
 @Component({
   selector: 'sf-chapter-workspace-page',
@@ -451,12 +454,16 @@ export class ChapterWorkspacePage {
   protected editContent = '';
   private streamSub?: Subscription;
   private readonly manuscript = viewChild<RichTextEditorComponent>('manuscript');
+  // 재생성 전에 편집하던 초안. 생성이 실패하거나 중단되면 되돌립니다.
   private heldDraft: { title: string; content: string } | null = null;
+  // 새 챕터가 저장됐으면 참. 이때는 이전 초안을 되돌리지 않습니다.
   private generationKept = false;
 
+  // 서버가 알려 준 다음 차례의 챕터. 순서를 건너뛰어 생성할 수 없습니다.
   protected readonly nextNumber = computed(() => this.ctx.statusInfo()?.nextChapterNumber ?? null);
   protected readonly current = computed(() => this.chapters().find((c) => c.number === this.selected()) ?? null);
   protected readonly outlineChapter = computed(() => this.outline().find((o) => o.order === this.selected()) ?? null);
+  // 아래 세 조건은 버튼 표시용입니다. 실제 허용 여부는 서버의 상태 머신이 다시 확인합니다.
   protected readonly editable = computed(
     () => this.ctx.is('CHAPTER_REVIEW') && this.current()?.status === 'DRAFT' && !this.streaming(),
   );
@@ -472,6 +479,7 @@ export class ChapterWorkspacePage {
 
     effect(() => {
       const id = this.ctx.projectId();
+      // Outline을 확정한 뒤에만 열리며, 처음 한 번만 전체를 읽고 차례인 챕터를 고릅니다.
       const ok = this.ctx.is('OUTLINE_CONFIRMED', 'CHAPTER_GENERATING', 'CHAPTER_REVIEW', 'COMPLETED');
       if (id == null || !ok || untracked(this.ready)) return;
       forkJoin([this.api.getOutline(id), this.api.getBible(id), this.api.listChapters(id)]).subscribe({
@@ -487,6 +495,7 @@ export class ChapterWorkspacePage {
     });
   }
 
+  /** 챕터 목록 아이콘: 확정, 초안, 다음 차례, 아직 아님 */
   protected stateIcon(n: number): string {
     const c = this.chapters().find((x) => x.number === n);
     if (c?.status === 'CONFIRMED') return 'check_circle';
@@ -500,6 +509,7 @@ export class ChapterWorkspacePage {
     this.resetEdit();
   }
 
+  /** 다음 장면의 방향 제안을 받아 보여 줍니다. 원고와 상태는 바꾸지 않습니다. */
   protected scout(): void {
     const id = this.ctx.projectId();
     if (id == null || this.scouting()) return;
@@ -529,6 +539,7 @@ export class ChapterWorkspacePage {
     );
   }
 
+  /** 챕터를 생성하거나 다시 생성합니다. 토큰은 streamText에 쌓고, done이 오면 저장된 챕터로 바꿉니다. */
   protected generate(): void {
     const id = this.ctx.projectId();
     const n = this.selected();
@@ -563,18 +574,21 @@ export class ChapterWorkspacePage {
     setTimeout(() => this.ctx.refresh(), 300);
   }
 
+  /** 구독을 끊어 생성 요청을 취소하고 이전 초안을 되돌립니다. */
   protected stop(): void {
     this.streamSub?.unsubscribe();
     this.restoreDraft();
     this.endStream();
   }
 
+  /** 연속성 이슈의 인용문을 편집기에서 찾아 표시합니다 → RichTextEditorComponent.reveal */
   protected showEvidence(quote: string): void {
     if (!this.manuscript()?.reveal(quote)) {
       this.snack.open('본문에서 그 문장을 찾지 못했습니다.', undefined, { duration: 3000 });
     }
   }
 
+  /** 이슈의 인용 구간만 AI가 고칩니다. 저장된 원고를 기준으로 고치므로 저장하지 않은 수정이 있으면 막습니다. */
   protected reviseSpan(evidence: string, suggestion: string): void {
     const chapter = this.current();
     if (!chapter || this.busy()) return;
@@ -628,6 +642,7 @@ export class ChapterWorkspacePage {
     });
   }
 
+  /** 편집한 제목과 본문을 저장합니다. 서버가 이력을 남기고 재검증 대상으로 표시합니다. */
   protected saveEdit(): void {
     const c = this.current();
     if (!c) return;
@@ -658,6 +673,7 @@ export class ChapterWorkspacePage {
         this.busy.set(false);
         this.replace(confirmed);
         this.ctx.refresh();
+        // 마지막 장이 아니면 다음 장으로 넘어갑니다.
         if (confirmed.number < this.outline().length) this.select(confirmed.number + 1);
         this.snack.open(`${confirmed.number}장을 승인했습니다.`, undefined, { duration: 2500 });
       },
@@ -670,12 +686,14 @@ export class ChapterWorkspacePage {
     });
   }
 
+  /** 생성이 끝나거나 중단됐을 때 공통 정리. 서버의 새 상태를 다시 읽습니다. */
   private endStream(): void {
     this.streaming.set(false);
     this.streamSub = undefined;
     this.ctx.refresh();
   }
 
+  /** 새 챕터가 저장되지 않았을 때만 편집하던 초안을 되돌리고, 저장본과 다르면 수정됨으로 표시합니다. */
   private restoreDraft(): void {
     const held = this.heldDraft;
     this.heldDraft = null;
@@ -687,6 +705,7 @@ export class ChapterWorkspacePage {
     this.snack.open('생성이 끝나지 않아 이전 초안을 되돌려 두었습니다.', undefined, { duration: 4000 });
   }
 
+  /** 서버가 돌려준 챕터로 목록과 편집 칸을 바꿉니다. */
   private replace(c: Chapter): void {
     this.chapters.update((l) => l.map((x) => (x.id === c.id ? c : x)));
     this.resetEdit();
@@ -697,6 +716,7 @@ export class ChapterWorkspacePage {
     this.dirty.set(true);
   }
 
+  /** 편집 칸을 저장된 내용으로 되돌리고 수정됨 표시를 지웁니다. */
   private resetEdit(): void {
     const c = this.current();
     this.editTitle = c?.title ?? '';

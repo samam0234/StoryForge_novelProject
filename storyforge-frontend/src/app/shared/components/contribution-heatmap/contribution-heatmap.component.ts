@@ -14,6 +14,7 @@ const MONTHS = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', 
 /**
  * 활동 잔디 (GitHub 방식): 활동이 많은 날일수록 진합니다. 칸을 누르면 그날 활동을 고릅니다.
  * 색만으로 구분하지 않도록 칸마다 건수를 레이블로 둡니다.
+ * 연결: ProfilePage → 이 컴포넌트 → pick으로 고른 날짜를 돌려주면 ProfilePage가 그날 활동을 읽습니다.
  */
 @Component({
   selector: 'sf-contribution-heatmap',
@@ -155,6 +156,7 @@ export class ContributionHeatmapComponent {
   readonly selected = input<string | null>(null);
   readonly pick = output<string>();
 
+  // 기록이 없는 날도 채워 7일씩 한 열로 묶습니다. 마지막 주의 남은 칸은 미래로 표시합니다.
   protected readonly weeks = computed<Cell[][]>(() => {
     const d = this.data();
     const counts = new Map(d.days.map((x) => [x.date, x]));
@@ -170,6 +172,7 @@ export class ContributionHeatmapComponent {
     return weeks;
   });
 
+  // 달이 바뀌는 열 위에 월 이름을 붙입니다.
   protected readonly monthLabels = computed(() => {
     const labels: { column: number; label: string }[] = [];
     let last = -1;

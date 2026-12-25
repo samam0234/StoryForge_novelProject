@@ -12,17 +12,23 @@ export interface ScoutDirection {
   opening?: string;
 }
 
+/** 응답을 기다리는 요청 하나 */
 interface Waiter {
   resolve: (value: GuideReply & { directions?: ScoutDirection[] }) => void;
   reject: (error: Error) => void;
   timer: ReturnType<typeof setTimeout>;
 }
 
+/**
+ * 가이드챗과 장면 개척의 실시간 연결. 요청마다 id를 붙여 보내고, 같은 id의 응답과 짝을 맞춥니다.
+ * 연결: GuideChatComponent, ChapterWorkspacePage.scout → 이 클래스 → LiveSessionHandler(/api/v1/ws) → FastAPI
+ */
 @Injectable({ providedIn: 'root' })
 export class LiveChannel {
   private readonly auth = inject(AuthService);
   private socket: WebSocket | null = null;
   private seq = 0;
+  /** 요청 id → 기다리는 요청 */
   private readonly pending = new Map<string, Waiter>();
   readonly connected = signal(false);
 
@@ -36,6 +42,7 @@ export class LiveChannel {
     if (!token || typeof WebSocket === 'undefined') return;
     if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) return;
     try {
+      // 브라우저 웹소켓은 헤더를 붙일 수 없어 토큰을 쿼리로 보냅니다. 서버의 WebSocketTokenFilter가 이 경로에서만 받습니다.
       const url = `${location.origin.replace(/^http/, 'ws')}/api/v1/ws?access_token=${encodeURIComponent(token)}`;
       const socket = new WebSocket(url);
       this.socket = socket;
@@ -43,6 +50,7 @@ export class LiveChannel {
       socket.addEventListener('message', (event) => this.onMessage(String(event.data)));
       socket.addEventListener('close', () => {
         this.connected.set(false);
+        // 연결이 끊기면 기다리던 요청을 모두 실패시켜 화면이 멈추지 않게 합니다.
         this.failAll(new Error('실시간 연결이 닫혔습니다.'));
         if (this.socket === socket) this.socket = null;
       });
@@ -68,14 +76,17 @@ export class LiveChannel {
     });
   }
 
+  /** 가이드챗 질문. 실패하면 GuideChatComponent가 HTTP(CommunityApi.guide)로 다시 보냅니다. */
   guide(message: string): Promise<GuideReply> {
     return this.request({ op: 'guide', message }).then((body) => ({ reply: body.reply, actions: body.actions ?? [] }));
   }
 
+  /** 장면 개척: 다음 장면의 방향 제안을 받습니다. 원고는 바꾸지 않습니다. */
   scout(projectId: number): Promise<{ directions: ScoutDirection[] }> {
     return this.request({ op: 'scout', projectId }).then((body) => ({ directions: body.directions ?? [] }));
   }
 
+  /** 요청을 보내고 응답을 최대 20초 기다립니다. */
   private request(body: object): Promise<GuideReply & { directions?: ScoutDirection[] }> {
     if (!this.isOpen() || !this.socket) return Promise.reject(new Error('실시간 연결이 없습니다.'));
     const id = String(++this.seq);
@@ -89,6 +100,7 @@ export class LiveChannel {
     });
   }
 
+  /** 받은 메시지의 id로 기다리던 요청을 찾아 완료하거나 실패시킵니다. 짝이 없으면 버립니다. */
   private onMessage(raw: string): void {
     let body: { id?: string; op?: string; message?: string; reply?: string; actions?: GuideReply['actions']; directions?: ScoutDirection[] };
     try {
@@ -104,6 +116,7 @@ export class LiveChannel {
     else wait.resolve(body as GuideReply & { directions?: ScoutDirection[] });
   }
 
+  /** 기다리던 요청을 모두 실패로 끝냅니다. */
   private failAll(error: Error): void {
     for (const wait of this.pending.values()) {
       clearTimeout(wait.timer);
