@@ -3,6 +3,7 @@ import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { WorkCommit } from '../../../core/models/community';
 
+/** 기록표 한 줄. lane은 점의 위치, lanes는 아래로 이어지는 줄입니다. */
 interface Row {
   commit: WorkCommit;
   lane: number;
@@ -15,7 +16,10 @@ const TARGET: Record<WorkCommit['target'], string> = {
   CHAPTER: '챕터',
 };
 
-/** 작업 커밋을 git 기록표처럼 보여 줍니다. 점을 누르면 메시지와 인용 구간이 열립니다. */
+/**
+ * 작업 커밋을 git 기록표처럼 보여 줍니다. 점을 누르면 메시지와 인용 구간이 열립니다.
+ * 연결: ProjectActivityPage → 이 컴포넌트 → 링크(?commit=번호)로 해당 탭 이동 → CommitFocusBanner가 인용 구간 표시
+ */
 @Component({
   selector: 'sf-commit-graph',
   imports: [DatePipe, RouterLink],
@@ -147,10 +151,12 @@ export class CommitGraphComponent {
     this.selected.update((current) => (current === id ? null : id));
   }
 
+  /** 커밋이 가리키는 곳의 이름 (Story Bible, Outline, 몇 장) */
   protected where(commit: WorkCommit): string {
     return commit.target === 'CHAPTER' && commit.chapterNumber ? `${commit.chapterNumber}장` : TARGET[commit.target];
   }
 
+  /** 인용문을 강조 앞, 강조, 강조 뒤로 나눕니다. */
   protected parts(commit: WorkCommit): { before: string; mark: string; after: string } {
     const quote = commit.quote ?? '';
     const start = commit.startOffset ?? 0;
@@ -160,6 +166,7 @@ export class CommitGraphComponent {
     return { before: quote.slice(0, s), mark: quote.slice(s, e), after: quote.slice(e) };
   }
 
+  /** 커밋이 가리키는 프로젝트 탭의 주소 */
   protected path(commit: WorkCommit): (string | number)[] {
     const id = this.projectId();
     if (id == null) return ['/projects'];
@@ -174,6 +181,7 @@ function layout(commits: WorkCommit[]): Row[] {
   const active: (number | null)[] = [];
   const rows: Row[] = [];
   for (const commit of commits) {
+    // 자식이 비워 둔 줄에 이어 그리고, 없으면 빈 줄이나 새 줄을 씁니다.
     let lane = active.indexOf(commit.id);
     if (lane < 0) {
       lane = active.indexOf(null);

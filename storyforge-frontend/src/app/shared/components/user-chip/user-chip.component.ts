@@ -2,7 +2,10 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UserSummary } from '../../../core/models/community';
 
-/** 유저 아바타와 이름. 프로필로 이동합니다. */
+/**
+ * 유저 아바타와 이름. 프로필로 이동합니다.
+ * 연결: 작품 카드·댓글·라운지·이슈·작품 상세 → 이 컴포넌트 → ProfilePage(/users/:id)
+ */
 @Component({
   selector: 'sf-user-chip',
   imports: [RouterLink],

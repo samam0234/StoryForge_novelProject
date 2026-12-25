@@ -16,7 +16,10 @@ import { CommentView } from '../../core/models/community';
 import { UserChipComponent } from '../../shared/components/user-chip/user-chip.component';
 import { ReportDialog, ReportDialogData } from '../moderation/report.dialog';
 
-/** 작품·게시글 공용 댓글. 내용은 글자로만 보여 줍니다 (HTML로 넣지 않음). */
+/**
+ * 작품·게시글 공용 댓글. 내용은 글자로만 보여 줍니다 (HTML로 넣지 않음).
+ * 연결: WorkDetailPage(workId), PostDetailPage(postId) → 이 컴포넌트 → CommunityApi 댓글 API
+ */
 @Component({
   selector: 'sf-comment-thread',
   imports: [DatePipe, NgTemplateOutlet, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, UserChipComponent],
@@ -145,6 +148,7 @@ export class CommentThreadComponent {
   /** 둘 중 하나를 넘깁니다. */
   readonly workId = input<number | null>(null);
   readonly postId = input<number | null>(null);
+  // 댓글 수가 바뀌면 부모 화면에 알려 표시를 맞춥니다.
   readonly changed = output<number>();
 
   private readonly comments = signal<CommentView[]>([]);
@@ -155,6 +159,7 @@ export class CommentThreadComponent {
   protected replyDraft = '';
   protected editDraft = '';
 
+  // 한 줄로 받은 목록을 댓글과 답글(한 단계)로 묶습니다.
   protected readonly threads = computed(() => {
     const all = this.comments();
     return all
@@ -171,6 +176,7 @@ export class CommentThreadComponent {
     });
   }
 
+  /** parentId가 있으면 답글입니다. 성공하면 입력칸을 비우고 댓글 수를 알립니다. */
   protected add(parentId: number | null, text: string): void {
     const body = { content: text.trim(), parentId };
     const work = this.workId();
@@ -201,6 +207,7 @@ export class CommentThreadComponent {
     this.dialog.open(ReportDialog, { data, maxWidth: '95vw' });
   }
 
+  /** 답글도 함께 지워지므로 화면 목록에서도 같이 뺍니다. */
   protected remove(c: CommentView): void {
     if (!confirm('댓글을 삭제할까요? 답글도 함께 지워집니다.')) return;
     this.run(this.api.deleteComment(c.id), () => {
@@ -209,6 +216,7 @@ export class CommentThreadComponent {
     });
   }
 
+  /** 댓글 요청 공통 처리: 버튼 잠금 → 성공 처리 또는 오류 안내 */
   private run<T>(request: Observable<T>, done: (r: T) => void): void {
     this.busy.set(true);
     request.subscribe({

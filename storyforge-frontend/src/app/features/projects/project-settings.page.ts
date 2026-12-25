@@ -12,7 +12,10 @@ import { StoryforgeApi, errorMessage } from '../../core/api/storyforge-api.servi
 import { EXPORT_FORMATS, ExportFormat, MODEL_OPTIONS } from '../../core/models/models';
 import { ProjectContext } from './project-context';
 
-/** 프로젝트 설정 (기획서 §9.6 5번: 모델 선택, 기본 톤, 내보내기 옵션) */
+/**
+ * 프로젝트 설정 (기획서 §9.6 5번: 모델 선택, 기본 톤, 내보내기 옵션)
+ * 연결: 설정 탭 → 이 화면 → StoryforgeApi.updateProject·deleteProject → ProjectController
+ */
 @Component({
   selector: 'sf-project-settings-page',
   imports: [FormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
@@ -116,6 +119,7 @@ export class ProjectSettingsPage {
     });
   }
 
+  /** 저장한 모델과 기본 톤은 이후 AI 생성에 쓰입니다. */
   protected save(): void {
     const id = this.ctx.projectId();
     if (id == null) return;
@@ -141,6 +145,7 @@ export class ProjectSettingsPage {
       });
   }
 
+  /** 프로젝트를 지우고 목록으로 돌아갑니다. 되돌릴 수 없습니다. */
   protected remove(): void {
     const p = this.ctx.project();
     if (!p || !confirm(`"${p.title}" 프로젝트를 삭제할까요? 되돌릴 수 없습니다.`)) return;

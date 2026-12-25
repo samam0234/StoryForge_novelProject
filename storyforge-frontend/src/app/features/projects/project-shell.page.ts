@@ -14,7 +14,10 @@ import { PipelineStepperComponent } from '../../shared/components/pipeline-stepp
 import { CommitFocusBanner } from './commit-focus.banner';
 import { ProjectContext } from './project-context';
 
-/** 프로젝트 상단(제목, 파이프라인 단계) + Bible / Outline / 챕터 탭 */
+/**
+ * 프로젝트 상단(제목, 파이프라인 단계) + Bible / Outline / 챕터 탭
+ * 연결: /projects/:projectId → 이 화면 → ProjectContext(상태 공유), PipelineStepperComponent(단계), router-outlet(탭 내용)
+ */
 @Component({
   selector: 'sf-project-shell-page',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatTabsModule, MatIconModule, MatButtonModule, MatMenuModule, MatTooltipModule, PipelineStepperComponent, CommitFocusBanner],
@@ -93,6 +96,7 @@ export class ProjectShellPage {
   private readonly snack = inject(MatSnackBar);
   readonly projectId = input.required({ transform: numberAttribute });
 
+  // 원본 비교 탭은 Clone한 프로젝트에만 보입니다.
   protected readonly tabs = computed(() => [
     { path: 'bible', label: 'Story Bible' },
     { path: 'outline', label: 'Outline' },
@@ -109,10 +113,12 @@ export class ProjectShellPage {
     effect(() => this.ctx.load(this.projectId()));
   }
 
+  /** 승인된 챕터가 하나라도 있어야 내보낼 수 있습니다. */
   protected canExport(): boolean {
     return (this.ctx.statusInfo()?.confirmedChapters ?? 0) > 0;
   }
 
+  /** 파일을 받아 저장합니다 → StoryforgeApi.exportProject, saveBlob */
   protected export(format: ExportFormat): void {
     const p = this.ctx.project();
     if (!p) return;

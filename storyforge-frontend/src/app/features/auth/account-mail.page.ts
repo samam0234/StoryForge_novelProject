@@ -10,6 +10,10 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/api/storyforge-api.service';
 
+/**
+ * 메일 링크로 들어오는 이메일 인증·비밀번호 재설정 화면 (/account-mail)
+ * 연결: 메일 링크의 #verify:토큰, #reset:토큰 → 이 화면 → AccountMailController(/auth/mail)
+ */
 @Component({
   selector: 'sf-account-mail-page',
   imports: [FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
@@ -50,6 +54,7 @@ export class AccountMailPage {
   private readonly router = inject(Router);
   private readonly base = `${environment.apiBaseUrl}/auth/mail`;
   private readonly fragment = inject(ActivatedRoute).snapshot.fragment ?? '';
+  // 주소의 # 뒤에서 동작(verify·reset)과 토큰을 읽습니다. 없으면 재설정 메일 요청 화면입니다.
   private readonly match = /^(verify|reset):([A-Za-z0-9_-]{43})$/.exec(this.fragment);
   mode = this.match?.[1] ?? 'request';
   private token = this.match?.[2] ?? '';
@@ -61,25 +66,30 @@ export class AccountMailPage {
   email = ''; password = ''; confirmation = '';
 
   constructor() {
+    // 토큰이 주소창과 방문 기록에 남지 않도록 바로 지웁니다.
     if (this.fragment) void this.router.navigate([], { fragment: undefined, replaceUrl: true });
     if (this.fragment && !this.match) {
       this.error.set('올바르지 않은 링크입니다. 새 링크를 요청하세요.');
       this.done.set(true);
     }
+    // 서버에 메일 발송이 설정돼 있지 않으면 안내만 보여 줍니다.
     this.http.get<{ enabled: boolean }>(`${this.base}/status`).subscribe({
       next: r => { this.enabled.set(r.enabled); this.message.set(r.enabled ? '' : '현재 메일 기능을 사용할 수 없습니다.'); },
       error: e => { this.message.set(''); this.error.set(errorMessage(e)); },
     });
   }
+  /** 비밀번호는 8자 이상, UTF-8 72바이트 이하여야 합니다. 서버의 BCrypt 제한과 같습니다. */
   canSubmit(): boolean {
     return this.mode === 'request' ? !!this.email.trim() : this.mode === 'verify' ? !!this.token
       : this.password.length >= 8 && new TextEncoder().encode(this.password).length <= 72 && this.password === this.confirmation;
   }
+  /** 링크가 만료됐을 때 재설정 메일을 다시 요청하는 화면으로 돌아갑니다. */
   newRequest(): void {
     if (this.busy()) return;
     this.mode = 'request'; this.token = ''; this.password = ''; this.confirmation = '';
     this.done.set(false); this.error.set(''); this.message.set('');
   }
+  /** 모드에 따라 reset-request, verify, reset 중 하나를 호출합니다. */
   submit(): void {
     if (this.busy() || !this.canSubmit()) return;
     this.busy.set(true); this.error.set('');
@@ -89,6 +99,7 @@ export class AccountMailPage {
       next: r => {
         this.done.set(true); this.busy.set(false); this.password = ''; this.confirmation = ''; this.token = '';
         this.message.set(r?.message ?? (this.mode === 'verify' ? '이메일 인증을 완료했습니다.' : '비밀번호를 변경했습니다. 새 비밀번호로 로그인하세요.'));
+        // 비밀번호가 바뀌면 이전 세션은 쓸 수 없으므로 지웁니다. 인증이면 내 정보의 인증 표시를 새로 읽습니다.
         if (this.mode === 'reset') this.auth.clearSession();
         else if (this.mode === 'verify' && this.auth.isLoggedIn()) this.auth.refreshUser().subscribe();
       },

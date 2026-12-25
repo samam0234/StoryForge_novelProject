@@ -13,7 +13,10 @@ export interface PostEditData {
   content: string;
 }
 
-/** 라운지 글 작성·수정. 결과를 닫을 때 돌려줍니다. */
+/**
+ * 라운지 글 작성·수정. 결과를 닫을 때 돌려줍니다.
+ * 연결: CreatePage.write(새 글, data 없음), PostDetailPage.edit(수정). API 호출은 연 화면이 합니다.
+ */
 @Component({
   selector: 'sf-post-edit-dialog',
   imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],

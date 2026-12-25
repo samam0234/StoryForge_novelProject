@@ -39,9 +39,14 @@ import { CloneDialog, CloneDialogData } from './clone.dialog';
 import { CommentThreadComponent } from './comment-thread.component';
 import { ShareDialog, ShareDialogData } from './share.dialog';
 
+// 공유 그래프 탭의 순서(0부터)
 const SHARE_TAB = 3;
 
-/** 작품 상세: 읽기, 세계관, 작업 그래프, 공유 그래프, Clone 네트워크, 변경 이력, 댓글. 패키지는 구성과 연결 지도를 보여 줍니다. */
+/**
+ * 작품 상세: 읽기, 세계관, 작업 그래프, 공유 그래프, Clone 네트워크, 변경 이력, 댓글. 패키지는 구성과 연결 지도를 보여 줍니다.
+ * 연결: /works/:workId → 이 화면 → CommunityApi → WorkController
+ * 탭 내용은 shared의 그래프 컴포넌트와 CommentThreadComponent가 그리고, 버튼은 CloneDialog·ShareDialog·ReportDialog를 엽니다.
+ */
 @Component({
   selector: 'sf-work-detail-page',
   imports: [
@@ -520,6 +525,7 @@ export class WorkDetailPage {
   protected readonly exporting = signal(false);
   protected readonly tabIndex = signal(0);
 
+  // 작가가 내려받기를 허용했거나 내 작품일 때만 내보내기를 보여 줍니다.
   protected readonly canDownload = computed(() => {
     const d = this.detail();
     return !!d && (d.downloadable || d.owned);
@@ -533,6 +539,7 @@ export class WorkDetailPage {
 
   constructor() {
     effect(() => {
+      // Clone 네트워크에서 다른 작품으로 옮겨도 같은 화면이 재사용되므로 이전 내용을 비우고 다시 읽습니다.
       const id = Number(this.workId());
       this.detail.set(null);
       this.chapter.set(null);
@@ -543,6 +550,7 @@ export class WorkDetailPage {
     });
   }
 
+  /** 상세를 읽은 뒤 첫 챕터와 그래프를 이어서 읽습니다. 패키지는 작업 그래프와 Clone 네트워크가 없습니다. */
   private load(id: number): void {
     this.api.work(id).subscribe({
       next: (d) => {
@@ -575,6 +583,7 @@ export class WorkDetailPage {
     this.api.visitShare(token).subscribe({ error: () => undefined });
   }
 
+  /** 챕터 본문은 고를 때마다 하나씩 읽습니다. */
   protected openChapter(number: number): void {
     const d = this.detail();
     if (!d) return;
@@ -588,11 +597,13 @@ export class WorkDetailPage {
     return labelOf(ITEM_ROLES, role);
   }
 
+  /** Clone 정책 때문에 막힌 이유를 안내합니다. */
   protected cloneBlockedReason(): string {
     const policy = this.detail()?.card.clonePolicy;
     return policy === 'CLOSED' ? '작가가 Clone을 허용하지 않았습니다' : CLONE_POLICY_OPTIONS.find((o) => o.value === policy)?.hint ?? '';
   }
 
+  /** 추천·Clone·공유·신고·내보내기 전에 부릅니다. 로그인하면 이 작품으로 돌아옵니다. */
   private requireLogin(): boolean {
     if (this.auth.isLoggedIn()) return true;
     this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
@@ -608,11 +619,13 @@ export class WorkDetailPage {
     });
   }
 
+  /** CommentThreadComponent가 알려 준 댓글 수를 머리글에 반영합니다. */
   protected commentCount(count: number): void {
     const d = this.detail();
     if (d) this.detail.set({ ...d, card: { ...d.card, commentCount: count } });
   }
 
+  /** 범위를 고르면 새 프로젝트를 만들고 그 프로젝트로 이동합니다. */
   protected openClone(): void {
     const d = this.detail();
     if (!d || !this.requireLogin()) return;
@@ -652,6 +665,7 @@ export class WorkDetailPage {
       });
   }
 
+  /** 게시본만 지웁니다. 원고가 있는 프로젝트는 그대로입니다. */
   protected removeWork(): void {
     const d = this.detail();
     if (!d || !confirm(`"${d.card.title}" 게시를 삭제할까요? 프로젝트 원고는 남습니다.`)) return;
@@ -661,6 +675,7 @@ export class WorkDetailPage {
     });
   }
 
+  /** 파일을 받아 저장합니다 → CommunityApi.exportWork, saveBlob */
   protected export(format: ExportFormat): void {
     const d = this.detail();
     if (!d || !this.requireLogin()) return;

@@ -14,7 +14,10 @@ import { UserSummary } from '../../core/models/community';
 
 const COLORS = ['#1f4e79', '#2a78d6', '#008300', '#6250d6', '#c2185b', '#b26a00', '#d95926', '#455a64'];
 
-/** 계정 설정: 프로필, 비밀번호, 계정 삭제 */
+/**
+ * 계정 설정: 프로필, 비밀번호, 계정 삭제
+ * 연결: /me/settings → 이 화면 → CommunityApi(UserController, ModerationController), AuthService(세션·이메일 인증)
+ */
 @Component({
   selector: 'sf-account-settings-page',
   imports: [FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule],
@@ -235,6 +238,7 @@ export class AccountSettingsPage {
     });
   }
 
+  /** 차단 해제. 차단은 ProfilePage에서 합니다. */
   protected unblock(userId: number): void {
     this.api.block(userId, false).subscribe({
       next: () => this.blocked.update((list) => list.filter((u) => u.id !== userId)),
@@ -242,6 +246,7 @@ export class AccountSettingsPage {
     });
   }
 
+  /** 저장한 뒤 세션의 이름과 색도 맞춥니다. */
   protected saveProfile(): void {
     this.busy.set(true);
     this.api
@@ -261,6 +266,7 @@ export class AccountSettingsPage {
       });
   }
 
+  /** 비밀번호를 바꾸면 기존 토큰이 모두 무효가 되므로 로그아웃하고 다시 로그인하게 합니다. */
   protected savePassword(): void {
     this.busy.set(true);
     this.api.changePassword({ currentPassword: this.currentPassword, newPassword: this.newPassword }).subscribe({
@@ -276,6 +282,7 @@ export class AccountSettingsPage {
     });
   }
 
+  /** 비밀번호를 확인한 뒤 계정과 작품을 모두 지웁니다. 되돌릴 수 없습니다. */
   protected remove(): void {
     if (!confirm('계정을 삭제할까요? 프로젝트와 작품이 모두 지워지며 되돌릴 수 없습니다.')) return;
     this.busy.set(true);
@@ -285,6 +292,7 @@ export class AccountSettingsPage {
     });
   }
 
+  /** 이메일 인증 메일을 보냅니다. 링크는 AccountMailPage로 열립니다. */
   protected verifyEmail(): void {
     this.busy.set(true);
     this.auth.requestVerification().subscribe({
@@ -293,6 +301,7 @@ export class AccountSettingsPage {
     });
   }
 
+  /** 실패 공통 처리: 버튼 잠금을 풀고 이유를 알립니다. */
   private fail(e: unknown): void {
     this.busy.set(false);
     this.snack.open(errorMessage(e), '닫기', { duration: 4000 });

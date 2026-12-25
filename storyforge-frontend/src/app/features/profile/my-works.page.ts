@@ -9,7 +9,10 @@ import { CommunityApi } from '../../core/api/community-api.service';
 import { errorMessage } from '../../core/api/storyforge-api.service';
 import { KIND_LABEL, PackageRequest, VISIBILITY_OPTIONS, Visibility, WorkCard, labelOf } from '../../core/models/community';
 
-/** 내 작품 관리: 내가 게시한 작품과 패키지 편입 요청 */
+/**
+ * 내 작품 관리: 내가 게시한 작품과 패키지 편입 요청
+ * 연결: /me/works → 이 화면 → CommunityApi → UserController(내 작품), PackageController(편입 요청). 수정은 WorkEditPage로 갑니다.
+ */
 @Component({
   selector: 'sf-my-works-page',
   imports: [DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule],
@@ -184,6 +187,7 @@ export class MyWorksPage {
     return labelOf(VISIBILITY_OPTIONS, v);
   }
 
+  /** 다른 작가의 패키지에 내 작품을 넣겠다는 요청을 승인하거나 거절합니다 ← PackageForgePage.addItem */
   protected decide(r: PackageRequest, approve: boolean): void {
     this.api.decidePackageRequest(r.itemId, approve).subscribe({
       next: () => this.requests.update((list) => list.filter((x) => x.itemId !== r.itemId)),
@@ -191,6 +195,7 @@ export class MyWorksPage {
     });
   }
 
+  /** 게시본만 지웁니다. 프로젝트 원고는 남습니다. */
   protected remove(w: WorkCard): void {
     if (!confirm(`"${w.title}" 게시를 삭제할까요? 추천, 댓글, 공유 기록이 함께 지워집니다. 프로젝트 원고는 남습니다.`)) return;
     this.api.deleteWork(w.id).subscribe({

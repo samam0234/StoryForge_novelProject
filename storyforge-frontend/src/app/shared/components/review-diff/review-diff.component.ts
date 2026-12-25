@@ -8,7 +8,10 @@ interface Piece {
   value: string;
 }
 
-/** 작업 앞뒤를 코드 리뷰처럼 표시합니다. 삭제 빨강, 추가 초록, 맞바뀐 구간 주황. */
+/**
+ * 작업 앞뒤를 코드 리뷰처럼 표시합니다. 삭제 빨강, 추가 초록, 맞바뀐 구간 주황.
+ * 연결: ProjectActivityPage.openReview가 읽은 앞뒤 본문 → 이 컴포넌트
+ */
 @Component({
   selector: 'sf-review-diff',
   template: `
@@ -75,6 +78,7 @@ export class ReviewDiffComponent {
   protected readonly parts = computed(() => paint(this.before() ?? '', this.after() ?? ''));
 }
 
+/** 단어 단위로 비교하고, 삭제 바로 뒤에 추가가 오면 맞바뀐 구간(modified)으로 표시합니다. */
 function paint(before: string, after: string): Piece[] {
   const raw = diffWordsWithSpace(before, after);
   const out: Piece[] = [];

@@ -17,6 +17,7 @@ import { VersionHistoryData, VersionHistoryDialog } from '../../shared/component
 import { ProjectContext } from '../projects/project-context';
 import { LlmNoticeComponent } from '../guide/llm-notice.component';
 
+/** 편집 중인 사본. 저장하기 전에는 서버 값(bible)을 바꾸지 않습니다. */
 interface BibleDraft {
   worldSetting: string;
   theme: string;
@@ -32,7 +33,11 @@ function snapshotText(s: BibleSnapshot): string {
   return `[세계관]\n${s.worldSetting ?? ''}\n\n[테마]\n${s.theme ?? ''}\n\n[톤]\n${s.tone ?? ''}\n\n[캐릭터]\n${characters}`;
 }
 
-/** Story Bible 에디터 (기획서 §6.1, §9.6 2번) */
+/**
+ * Story Bible 에디터 (기획서 §6.1, §9.6 2번)
+ * 연결: ProjectShellPage의 Story Bible 탭 → 이 화면 → StoryforgeApi → BibleController → PipelineOrchestrator(생성·확정)
+ * 순서: 아이디어 입력 → 생성(AI) → 직접 편집 → 저장 → 확정. 확정하면 읽기 전용이 됩니다.
+ */
 @Component({
   selector: 'sf-story-bible-page',
   imports: [
@@ -286,6 +291,7 @@ export class StoryBiblePage {
     this.touch();
   }
 
+  /** 아이디어로 AI가 Bible 초안을 만듭니다. 편집 중인 내용은 확인을 받고 덮어씁니다. */
   protected generate(): void {
     const id = this.ctx.projectId();
     if (id == null) return;
@@ -306,6 +312,7 @@ export class StoryBiblePage {
     });
   }
 
+  /** 확정하면 Outline을 만들 수 있습니다 (BIBLE_DRAFT → BIBLE_CONFIRMED). */
   protected confirm(): void {
     const id = this.ctx.projectId();
     if (id == null) return;
@@ -354,6 +361,7 @@ export class StoryBiblePage {
     this.router.navigate(['/projects', this.ctx.projectId(), 'outline']);
   }
 
+  /** 서버 응답을 편집용 사본으로 옮기고 수정됨 표시를 지웁니다. */
   private apply(b: StoryBible | null): void {
     this.bible.set(b);
     this.dirty.set(false);
@@ -367,6 +375,7 @@ export class StoryBiblePage {
     );
   }
 
+  /** 요청 공통 처리: 버튼 잠금 → 성공 처리 또는 오류 안내 */
   private run<T>(obs: Observable<T>, onOk: (v: T) => void): void {
     this.busy.set(true);
     obs.subscribe({

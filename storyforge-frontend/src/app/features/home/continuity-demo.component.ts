@@ -11,6 +11,7 @@ interface Note {
 /**
  * 메인 화면의 예시. 원고의 표시된 구절을 누르면 앞서 확정한 설정과 맞는지 보여 줍니다.
  * 실제 검사 결과가 아니라 화면에 고정된 예문이며, 검사는 FastAPI에서만 합니다.
+ * 연결: HomePage의 소개 구역. 서버를 호출하지 않습니다.
  */
 @Component({
   selector: 'sf-continuity-demo',
@@ -173,6 +174,7 @@ export class ContinuityDemo {
       verdict: '돌아온 과정을 먼저 쓰거나, 목소리의 주인을 바꿔 보세요. 그대로 둘지는 작가가 정합니다.',
     },
   ];
+  // 지금 고른 구절. 처음에는 설정과 어긋나는 예를 보여 줍니다.
   protected readonly active = signal('father');
   protected readonly note = computed(() => this.notes.find((n) => n.id === this.active()) ?? this.notes[0]);
 }

@@ -13,7 +13,10 @@ import { errorMessage } from '../../core/api/storyforge-api.service';
 import { CLONE_POLICY_OPTIONS, ClonePolicy, GENRES, VISIBILITY_OPTIONS, Visibility, WorkKind } from '../../core/models/community';
 import { ProjectContext } from './project-context';
 
-/** 프로젝트 게시: 승인된 챕터를 작품으로 올립니다. 게시해도 파이프라인 상태는 바뀌지 않습니다. */
+/**
+ * 프로젝트 게시: 승인된 챕터를 작품으로 올립니다. 게시해도 파이프라인 상태는 바뀌지 않습니다.
+ * 연결: 게시 탭 → 이 화면 → CommunityApi.publish → ProjectCommunityController → 성공하면 WorkDetailPage로 이동
+ */
 @Component({
   selector: 'sf-project-publish-page',
   imports: [FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
@@ -129,6 +132,7 @@ export class ProjectPublishPage {
   protected readonly visibilities = VISIBILITY_OPTIONS;
   protected readonly policies = CLONE_POLICY_OPTIONS;
   protected readonly busy = signal(false);
+  // 승인된 챕터 수. 게시에는 승인된 챕터만 들어갑니다.
   protected readonly approved = computed(() => this.ctx.statusInfo()?.confirmedChapters ?? 0);
 
   protected kind: WorkKind = 'LONG';
@@ -143,6 +147,7 @@ export class ProjectPublishPage {
 
   constructor() {
     effect(() => {
+      // 프로젝트 값으로 처음 한 번만 채웁니다. 상태를 새로 읽어도 입력한 내용은 유지합니다.
       const p = this.ctx.project();
       if (!p || untracked(() => this.filled) === p.id) return;
       this.filled = p.id;
