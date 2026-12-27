@@ -55,6 +55,7 @@ class ManuscriptDocxWriter {
                 size = 13;
                 forceBold = true;
             }
+            case SCENE_BREAK -> p.setAlignment(ParagraphAlignment.CENTER);
             case QUOTE -> p.setIndentationLeft(480);
             case BULLET -> {
                 p.setIndentationLeft(360);
