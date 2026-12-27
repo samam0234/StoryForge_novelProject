@@ -46,7 +46,7 @@ final class ManuscriptWriters {
                 case CHAPTER_HEADING -> out.append("\r\n\r\n").append(line).append("\r\n\r\n");
                 case BULLET -> out.append("- ").append(line).append("\r\n");
                 case QUOTE -> out.append("  ").append(line).append("\r\n\r\n");
-                case HEADING, PARAGRAPH -> out.append(line).append("\r\n\r\n");
+                case HEADING, PARAGRAPH, SCENE_BREAK -> out.append(line).append("\r\n\r\n");
             }
         }
         return out.toString().getBytes(StandardCharsets.UTF_8);
@@ -97,6 +97,7 @@ final class ManuscriptWriters {
                     }
                     out.append("<li>").append(htmlSpans(b)).append("</li>\n");
                 }
+                case SCENE_BREAK -> out.append("<hr/>\n");
                 case PARAGRAPH -> out.append("<p>").append(htmlSpans(b)).append("</p>\n");
             }
         }
@@ -156,6 +157,7 @@ final class ManuscriptWriters {
                 case HEADING -> out.append("\\pard\\b\\fs26 ").append(rtfSpans(b)).append("\\b0\\fs22\\par\n");
                 case QUOTE -> out.append("\\pard\\li480 ").append(rtfSpans(b)).append("\\par\n");
                 case BULLET -> out.append("\\pard\\li360 \\u8226? ").append(rtfSpans(b)).append("\\par\n");
+                case SCENE_BREAK -> out.append("\\pard\\qc\\sa160 ").append(rtfSpans(b)).append("\\par\n");
                 case PARAGRAPH -> out.append("\\pard\\sa160 ").append(rtfSpans(b)).append("\\par\n");
             }
         }
@@ -256,7 +258,7 @@ final class ManuscriptWriters {
                   <spine>
                 %s  </spine>
                 </package>
-                """.formatted(id, xml(title), author == null ? "" : "<dc:creator>" + xml(author) + "</dc:creator>",
+                """.formatted(id, xml(title), author == null || author.isBlank() ? "" : "<dc:creator>" + xml(author) + "</dc:creator>",
                 modified, manifest, spine));
         return zip("application/epub+zip", files);
     }
@@ -293,6 +295,7 @@ final class ManuscriptWriters {
                     }
                     out.append("<li>").append(htmlSpans(b)).append("</li>\n");
                 }
+                case SCENE_BREAK -> out.append("<hr/>\n");
                 default -> out.append("<p>").append(htmlSpans(b)).append("</p>\n");
             }
         }
@@ -314,6 +317,7 @@ final class ManuscriptWriters {
                 case HEADING -> "SfHeading";
                 case QUOTE -> "SfQuote";
                 case BULLET -> "SfBullet";
+                case SCENE_BREAK -> "SfSceneBreak";
                 case PARAGRAPH -> "SfBody";
             };
             String prefix = b.kind() == Kind.BULLET ? "• " : "";
@@ -334,6 +338,7 @@ final class ManuscriptWriters {
                   <style:style style:name="SfBody" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0.3cm"/></style:style>
                   <style:style style:name="SfQuote" style:family="paragraph"><style:paragraph-properties fo:margin-left="0.8cm" fo:margin-bottom="0.3cm"/></style:style>
                   <style:style style:name="SfBullet" style:family="paragraph"><style:paragraph-properties fo:margin-left="0.6cm"/></style:style>
+                  <style:style style:name="SfSceneBreak" style:family="paragraph"><style:paragraph-properties fo:text-align="center" fo:margin-bottom="0.3cm"/></style:style>
                   <style:style style:name="SfBold" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>
                   <style:style style:name="SfItalic" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
                   <style:style style:name="SfBoldItalic" style:family="text"><style:text-properties fo:font-weight="bold" fo:font-style="italic"/></style:style>

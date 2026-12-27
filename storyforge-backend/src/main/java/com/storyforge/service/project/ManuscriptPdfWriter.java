@@ -77,6 +77,7 @@ class ManuscriptPdfWriter {
                 size = 13;
                 forceBold = true;
             }
+            case SCENE_BREAK -> p.setAlignment(Element.ALIGN_CENTER);
             case QUOTE -> p.setIndentationLeft(24);
             case BULLET -> {
                 p.setIndentationLeft(18);

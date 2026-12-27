@@ -12,6 +12,7 @@
 | 원본 | 챕터 Markdown을 파싱해 DOCX·PDF로 변환 | [저장 형식 결정](../trainings/2026-11-02_chapter-content-markdown.md) |
 | DOCX | Apache POI. 글꼴은 맑은 고딕 지정 | 없는 환경에서는 Word가 대체 글꼴을 씀 |
 | PDF | OpenPDF + **나눔고딕 내장** (OFL, 약 4MB) | 내장하지 않으면 한글이 깨짐. 환경에 관계없이 같은 결과 |
+| 장면 구분선(`---`) | HTML·EPUB은 `<hr/>`, 나머지는 `* * *` | 장면 경계가 사라지지 않도록. 구분선 앞에는 빈 줄이 필요함 |
 
 제한: PDF에는 기울임 글꼴이 없어 기울임이 일반체로 나옵니다.
 

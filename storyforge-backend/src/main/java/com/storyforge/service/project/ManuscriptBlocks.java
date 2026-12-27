@@ -12,7 +12,10 @@ import java.util.List;
  */
 final class ManuscriptBlocks {
 
-    enum Kind { TITLE, CHAPTER_HEADING, HEADING, PARAGRAPH, QUOTE, BULLET }
+    enum Kind { TITLE, CHAPTER_HEADING, HEADING, PARAGRAPH, QUOTE, BULLET, SCENE_BREAK }
+
+    /** 장면 구분선(---)을 글자로 나타내는 형식에서 쓰는 표시 */
+    static final String SCENE_BREAK_MARK = "* * *";
 
     /** 굵게·기울임이 같은 글자 묶음 */
     record Span(String text, boolean bold, boolean italic) {
@@ -62,6 +65,8 @@ final class ManuscriptBlocks {
         } else if (node instanceof HtmlBlock html) {
             // 원고의 태그도 글자로 남깁니다. 각 형식의 작성기가 이스케이프합니다.
             out.add(plain(kind, html.getLiteral().strip()));
+        } else if (node instanceof ThematicBreak) {
+            out.add(plain(Kind.SCENE_BREAK, SCENE_BREAK_MARK));
         }
     }
 
