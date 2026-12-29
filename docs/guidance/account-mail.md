@@ -44,4 +44,4 @@ Testcontainers PostgreSQL과 임의 루프백 포트의 SMTP 수신기를 사용
 
 저장소 루트에서 `powershell -File storyforge-backend/scripts/start-local.ps1`로 백엔드를 시작하면 `.env`를 읽습니다. 기존 백엔드는 설정 변경 후 다시 시작해야 합니다. 인증 메일 전송 실패는 503을 반환합니다. 비밀번호 재설정 응답은 계정 존재 여부를 숨기므로 서버 로그와 실제 수신함을 함께 확인합니다.
 
-2026-11-14에 `smtp.gmail.com:587` 접속과 STARTTLS는 됐고, 서버는 `535-5.7.8 Username and Password not accepted`로 인증을 거절했습니다. 앱 비밀번호를 다시 발급해 `.env`에만 넣어야 합니다. 수신함 도달은 아직 확인하지 않았습니다. 이 인증 실패가 `/actuator/health` 전체를 DOWN으로 만들지 않도록 메일 health 지표는 꺼 두었습니다.
+2026-11-14에 `smtp.gmail.com:587` 접속과 STARTTLS는 됐고, 서버는 `535-5.7.8 Username and Password not accepted`로 인증을 거절했습니다. 이후 바꾼 앱 비밀번호로 2026-12-22에 인증이 성공했고, 2026-12-30에 같은 Gmail 계정의 수신함 도착과 링크 인증을 확인했습니다([기록](../vaildates/local-check-2026-12-30.md)). 이 인증 실패가 `/actuator/health` 전체를 DOWN으로 만들지 않도록 메일 health 지표는 꺼 두었습니다.

@@ -499,12 +499,12 @@ npm start          # http://localhost:4201
 
 | 서비스 | 명령 (각 서비스 폴더에서) | 건수 |
 |--------|---------------------------|------|
-| 백엔드 | `./mvnw test` — 통합 테스트는 Docker로 실제 PostgreSQL을 띄웁니다 | 108 |
-| AI 서비스 | `.venv/Scripts/python -m pytest -q`, `.venv/Scripts/pyright --project ..` | 77 |
-| 사용자 웹 | `npx ng test --watch=false`, **`npx ng build`** | 56 |
+| 백엔드 | `./mvnw test` — 통합 테스트는 Docker로 실제 PostgreSQL을 띄웁니다 | 115 |
+| AI 서비스 | `.venv/Scripts/python -m pytest -q`, `.venv/Scripts/pyright --project ..` | 83 |
+| 사용자 웹 | `npx ng test --watch=false`, **`npx ng build`** | 63 |
 | 운영 콘솔 | `npm test`, `npm run build` | 8 |
 
-- 건수는 2026-11-15 로컬 실행 기준입니다. 백엔드는 Docker가 꺼져 있으면 통합 테스트가 실패가 아니라 **건너뜀**으로 표시되므로 결과의 Skipped를 확인하세요.
+- 건수는 2026-12-30 로컬 실행 기준입니다. 백엔드는 Docker가 꺼져 있으면 통합 테스트가 실패가 아니라 **건너뜀**으로 표시되므로 결과의 Skipped를 확인하세요.
 - 사용자 웹은 **빌드까지** 확인합니다. 단위 테스트는 spec이 가져오는 파일만 컴파일하므로 화면 템플릿 오류를 놓칩니다. 실제로 테스트는 통과한 채 빌드가 깨져 `main`까지 올라간 적이 있습니다 ([2026-11-04 일지](docs/find_debug/2026-11-04.md)).
 - AI 테스트는 mock과 가짜 LLM만 씁니다. 실제 모델을 호출하지 않습니다.
 - 브라우저 점검은 전체 스택과 실제 브라우저가 필요해 CI에 넣지 않았습니다. 수동 도구는 [browser-check.mjs](storyforge-frontend/scripts/browser-check.mjs)이고 실행법은 [사용자 웹 README](storyforge-frontend/README.md#브라우저-점검-수동)에 있습니다.
@@ -527,7 +527,7 @@ npm start          # http://localhost:4201
 - **실제 Claude 호출:** 한 번도 검증하지 못했습니다. 자동 테스트는 가짜 LLM을 씁니다.
 - **원고 분량:** 실제 Gemma로 40분 동안 95회를 생성했을 때 목표 분량(4,000~6,000자)을 채운 것은 27회였습니다. 짧은 결과는 검토 화면에 낮은 심각도 이슈로 표시되며 자동으로 거부되거나 승인되지 않습니다.
 - **브라우저 확인:** 2026-11-15에 수동 점검 34건(가입, 프로젝트 화면, 게시·읽기, 로그아웃 상태, 좁은 화면, 운영 콘솔 로그인과 화면)이 통과했습니다. **메일 인증·재설정 화면, 콘솔의 신고 일괄 조치, 화면에서의 챕터 생성·Clone·패키지 흐름은 아직 브라우저로 확인하지 못했습니다.** [점검 기록](docs/vaildates/browser-check-2026-11-15.md)
-- **외부 메일:** Gmail SMTP 접속과 STARTTLS는 됐지만 인증이 거절됐습니다(535). 수신함 도달은 확인하지 못했습니다.
+- **외부 메일:** 2026-12-30에 Gmail SMTP로 인증 메일을 보내 같은 Gmail 계정의 수신함 도착과 링크 인증을 확인했습니다. 다른 메일 서비스로의 도달과 운영용 발신 주소는 확인하지 못했습니다.
 - **내보낸 파일:** EPUB, ODT, RTF를 실제 뷰어에서 열어 본 기록이 없습니다. 자동 테스트는 파일 구조까지만 봅니다.
 
 진행 순서와 결정 이력은 [roadmap-progress.md](docs/plan/roadmap-progress.md)에 있습니다.

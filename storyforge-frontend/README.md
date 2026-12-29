@@ -7,7 +7,7 @@ StoryForge의 **사용자 웹**입니다. 소설을 쓰는 화면(내 프로젝�
 | **기술** | Angular 21.2 (standalone 컴포넌트, signals, zoneless), Angular Material, TipTap 3, RxJS 7.8, TypeScript 5.9 |
 | **주소** | 개발 http://localhost:4200 |
 | **호출 대상** | Spring Boot(`/api/v1`)만. FastAPI는 호출하지 않습니다 |
-| **테스트** | Vitest 56건(화면 스모크 포함) + 프로덕션 빌드 + 수동 브라우저 점검 |
+| **테스트** | Vitest 63건(화면 스모크 포함) + 프로덕션 빌드 + 수동 브라우저 점검 |
 | **운영자 화면** | 별도 앱 [storyforge-console](../storyforge-console/README.md) |
 
 이 앱은 **보여 주고 요청만 합니다.** 프로젝트가 어느 단계인지, 다음에 무엇을 할 수 있는지는 백엔드가 알려 준 상태를 그대로 따릅니다. LLM 호출, Continuity 판단, 상태 전이는 여기에 없습니다.
@@ -65,7 +65,7 @@ npx ng serve          # 또는 npm start
 | 다른 포트로 실행 | `npx ng serve --port 4300` | 백엔드 `FRONTEND_ORIGIN`도 맞춰야 합니다 |
 | 프로덕션 빌드 | `npx ng build` | `dist/storyforge-frontend/browser/` |
 | 빌드 감시 | `npm run watch` | 변경 시 개발 빌드 |
-| 단위 테스트 | `npx ng test --watch=false` | Vitest 56건 |
+| 단위 테스트 | `npx ng test --watch=false` | Vitest 63건 |
 | 브라우저 점검 | `node scripts/browser-check.mjs` | [수동](#브라우저-점검-수동). 전체 스택 필요 |
 
 ### 백엔드 주소를 바꾸려면
@@ -189,7 +189,7 @@ storyforge-frontend/
 ## 테스트
 
 ```bash
-npx ng test --watch=false     # Vitest 56건
+npx ng test --watch=false     # Vitest 63건
 npx ng build                  # 반드시 함께 확인
 ```
 
