@@ -8,7 +8,7 @@ StoryForge의 **오케스트레이터**입니다. 브라우저가 만나는 유�
 | **주소** | 개발 http://localhost:8080 |
 | **데이터** | PostgreSQL 16, Flyway 마이그레이션 V1~V15 |
 | **호출하는 곳** | FastAPI `http://localhost:8001` (내부 HTTP·SSE·WebSocket), SMTP(선택) |
-| **테스트** | 111건. 통합 테스트는 실제 PostgreSQL과 로컬 SMTP 사용 |
+| **테스트** | 115건. 통합 테스트는 실제 PostgreSQL과 로컬 SMTP 사용 |
 
 핵심 원칙은 하나입니다. **무엇이 확정됐는지는 이 서비스만 결정합니다.** 프로젝트 상태를 바꾸는 코드는 [PipelineStateMachine](src/main/java/com/storyforge/service/orchestration/PipelineStateMachine.java) 한 곳뿐이고, AI 서비스의 결과는 사용자가 승인하기 전까지 Draft입니다.
 
@@ -299,7 +299,7 @@ storyforge-backend/
 ./mvnw test
 ```
 
-- 111건입니다 (2026-12-23). 통합 테스트는 Testcontainers로 **실제 PostgreSQL**을 띄우고, 메일 테스트는 임의 포트의 로컬 SMTP 수신기를 씁니다.
+- 115건입니다 (2026-12-30). 통합 테스트는 Testcontainers로 **실제 PostgreSQL**을 띄우고, 메일 테스트는 임의 포트의 로컬 SMTP 수신기를 씁니다.
 - **Docker가 꺼져 있으면 통합 테스트는 실패가 아니라 건너뜀입니다.** 결과의 `Skipped`가 0인지 꼭 확인하세요.
 - AI는 `StubAiServer`(실제 HTTP·SSE로 내부 API를 흉내 냄)로 대신합니다. 실제 모델을 호출하는 테스트는 넣지 않습니다.
 - 새 엔드포인트를 추가하면 "다른 사용자는 404" 케이스를 함께 추가합니다.
@@ -350,7 +350,7 @@ storyforge-backend/
 
 ## 한계
 
-- 실제 SMTP 공급자와 발신 주소가 정해지지 않았고 외부 수신함 도달을 확인하지 못했습니다.
+- 인증 메일은 Gmail에서 같은 Gmail 계정으로 도착하는 것까지 확인했습니다(2026-12-30). 운영용 발신 주소는 정해지지 않았고 다른 메일 서비스로의 도달은 확인하지 못했습니다.
 - Bible·Outline 확정 취소는 없습니다 (기획서에 정의가 없습니다).
 - Codicomperchat은 설정한 주소로 이동하는 것까지만 있습니다. 연동 규격이 필요합니다.
 - 이용약관은 법률 검토 전 초안입니다.

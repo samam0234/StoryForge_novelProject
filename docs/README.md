@@ -91,6 +91,7 @@ StoryForge의 기획, 스펙, 구조, 실행 방법, 검증 기록, 문제 해�
 
 | 문서 | 내용 | 상태 |
 |------|------|------|
+| [local-check-2026-12-30.md](vaildates/local-check-2026-12-30.md) | Gmail 실제 발송·수신, EPUB 재검사, 전체 테스트 | 2026-12-30. EPUB 리더 미검증 |
 | [local-check-2026-12-27.md](vaildates/local-check-2026-12-27.md) | epubcheck 검사, 장면 구분선 | 2026-12-27. 수신함·리더 미검증 |
 | [local-check-2026-12-22.md](vaildates/local-check-2026-12-22.md) | SMTP 인증, EPUB 구조, Gemma 반복 | 2026-12-22. 수신함·리더 미검증 |
 | [browser-check-2026-11-15.md](vaildates/browser-check-2026-11-15.md) | 수동 브라우저 점검 34건과 확인하지 않은 범위 | 2026-11-15 |
