@@ -41,6 +41,7 @@
 
 | 문서 | 대상 | 최근 확인일 |
 |------|------|-------------|
+| [local-check-2026-12-30.md](local-check-2026-12-30.md) | Gmail 실제 발송·수신, 내보내기 API의 EPUB 검사, 전체 테스트 | 2026-12-30 |
 | [local-check-2026-12-27.md](local-check-2026-12-27.md) | epubcheck 검사, 장면 구분선 | 2026-12-27 |
 | [local-check-2026-12-22.md](local-check-2026-12-22.md) | SMTP 인증, EPUB 구조, Gemma 3장 반복 | 2026-12-22 |
 | [local-check-2026-12-08.md](local-check-2026-12-08.md) | 화면 38건, 인용 표시, 콘솔 기각, Word로 RTF·DOCX·ODT, Gemma 한 장 | 2026-12-08 |
