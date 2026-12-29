@@ -1,4 +1,5 @@
 """LLM 클라이언트 추상화. 서비스 코드는 공급자를 직접 알지 않습니다."""
+# 연결: services의 생성·검증 코드 → LLMClient → MockLLM / RoutingLLM(core/orchestration.py) → OllamaLLM(core/ollama.py)·AnthropicLLM
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator
@@ -16,6 +17,8 @@ T = TypeVar("T", bound=BaseModel)
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
+# 모든 공급자가 지키는 약속. structured는 정해진 형식의 결과, text는 짧은 글, stream은 본문 조각을 돌려줍니다.
+# is_mock이 참이면 서비스가 모델을 부르지 않고 mock_writer를 씁니다.
 class LLMClient(Protocol):
     is_mock: bool
 
@@ -41,6 +44,7 @@ class MockLLM:
         raise NotImplementedError("mock 모드에서는 mock_writer를 사용합니다.")
 
 
+# Claude API 클라이언트. RoutingLLM이 claude-* 모델을 고를 때만 만듭니다. 원고가 외부로 나갑니다.
 class AnthropicLLM:
     is_mock = False
 
@@ -49,6 +53,7 @@ class AnthropicLLM:
         self._default_model = settings.llm_model
         self._effort = settings.llm_effort
 
+    # 모델별 공통 요청 값. 추론 강도는 아래 _EFFORT 표가 먼저이고, 표에 없는 모델만 LLM_EFFORT를 씁니다.
     def _params(self, model: str | None) -> dict:
         name = model or self._default_model
         effort = _EFFORT.get(name, self._effort)
@@ -103,6 +108,7 @@ class AnthropicLLM:
         _check_stop(final.stop_reason)
 
 
+# 거절되거나 잘린 응답은 오류로 처리해 불완전한 결과가 저장되지 않게 합니다.
 def _check_stop(stop_reason: str | None) -> None:
     if stop_reason == "refusal":
         raise LLMError("모델이 요청을 거절했습니다.")

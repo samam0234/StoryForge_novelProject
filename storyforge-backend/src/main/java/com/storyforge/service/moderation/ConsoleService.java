@@ -21,6 +21,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.*;
 
+/**
+ * 관리자 콘솔: 현황, 사용자 관리, 신고 일괄 처리, 조치 이력.
+ * 연결: ConsoleController → 이 클래스 → ModerationService(신고 처리), AdminAudit(이력), NotificationService(대상자 알림)
+ */
 @Service
 @Transactional(readOnly = true)
 public class ConsoleService {
@@ -44,6 +48,7 @@ public class ConsoleService {
         this.jdbc = jdbc;
     }
 
+    /** 사용자·작품·신고 수와 상태별 프로젝트 수 */
     public Overview overview(Long actor) {
         policy.requireAdmin(actor);
         Map<String, Long> pipeline = new LinkedHashMap<>();
@@ -55,6 +60,7 @@ public class ConsoleService {
                 count("SELECT count(*) FROM content_report WHERE status = 'OPEN'"), pipeline, Instant.now());
     }
 
+    /** 이메일·이름 검색과 정지 여부 필터 */
     public PageResponse<UserView> users(String query, Boolean suspended, int page, int size, Long actor) {
         policy.requireAdmin(actor);
         String q = query.strip().toLowerCase(Locale.ROOT);
@@ -71,6 +77,7 @@ public class ConsoleService {
         return new PageResponse<>(result.stream().map(this::view).toList(), result.getTotalElements(), result.getNumber(), result.getSize());
     }
 
+    /** 신고 없이 계정을 직접 정지하거나 풉니다. 관리자 계정은 정지할 수 없습니다. */
     @Transactional
     public UserView decideUser(Long id, UserDecision request, Long actor) {
         policy.requireAdmin(actor);
@@ -86,6 +93,7 @@ public class ConsoleService {
         return view(user);
     }
 
+    /** 신고 여러 건을 한 트랜잭션으로 처리합니다. 하나라도 실패하면 모두 되돌립니다. */
     @Transactional
     public BatchResult decideBatch(BatchDecision request, Long actor) {
         policy.requireAdmin(actor);
@@ -112,6 +120,7 @@ public class ConsoleService {
         return new BatchResult(ids.size(), processed);
     }
 
+    /** 관리자 조치 이력 (최신순, 관리자별 필터) */
     public PageResponse<AuditView> audit(Long actorId, int page, int size, Long actor) {
         policy.requireAdmin(actor);
         int boundedSize = Math.clamp(size, 1, 50);

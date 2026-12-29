@@ -13,12 +13,16 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 
-/** 커뮤니티 API 계약. 다른 사람에게 보이는 사용자 정보에는 이메일을 넣지 않습니다. */
+/**
+ * 커뮤니티 API 계약. 다른 사람에게 보이는 사용자 정보에는 이메일을 넣지 않습니다.
+ * 사용: Work·Post·Package·User·ProjectCommunity 컨트롤러와 service/community. 엔티티 → 응답 변환은 각 record의 from이 합니다.
+ */
 public final class CommunityDtos {
 
     private CommunityDtos() {
     }
 
+    /** 다른 사람에게 보이는 최소 사용자 정보 */
     public record UserSummary(Long id, String displayName, String avatarColor) {
 
         public static UserSummary from(AppUser u) {
@@ -26,9 +30,11 @@ public final class CommunityDtos {
         }
     }
 
+    /** 목록 API 공통 페이지 응답 */
     public record PageResponse<T>(List<T> items, long total, int page, int size) {
     }
 
+    /** 게시판·프로필·이슈 목록이 함께 쓰는 작품 카드 */
     public record WorkCard(
             Long id, Work.Kind kind, Work.PackageType packageType, String title, String synopsis, String genre,
             List<String> tags, UserSummary author, Work.Visibility visibility, Work.ClonePolicy clonePolicy,
@@ -53,6 +59,7 @@ public final class CommunityDtos {
     public record ChapterEntry(int number, String title, int chars) {
     }
 
+    /** 게시본 변경 이력 한 줄 */
     public record RevisionEntry(int revision, String message, int chapterCount, int charCount, Instant createdAt) {
 
         public static RevisionEntry from(WorkRevision r) {
@@ -60,6 +67,7 @@ public final class CommunityDtos {
         }
     }
 
+    /** 패키지에 묶인 작품 한 건 */
     public record PackageItemView(Long id, int position, PackageItem.Role role, String note,
                                   PackageItem.Status status, WorkCard work) {
 
@@ -69,6 +77,7 @@ public final class CommunityDtos {
         }
     }
 
+    /** 패키지 안 작품 사이의 관계선 */
     public record PackageLinkView(Long id, Long fromItemId, Long toItemId, PackageLink.Type type, String label) {
 
         public static PackageLinkView from(PackageLink l) {
@@ -83,10 +92,12 @@ public final class CommunityDtos {
     public record PackageCharacter(String name, boolean crossover, List<CharacterAppearance> appearances) {
     }
 
+    /** 패키지 상세: 공용 노트, 구성 작품, 관계선, 통합 인물 사전 */
     public record PackageView(String worldNote, List<PackageItemView> items, List<PackageLinkView> links,
                               List<PackageCharacter> characters) {
     }
 
+    /** 작품 상세. bible과 outline은 작가가 Clone을 허용한 범위까지만 채웁니다. */
     public record WorkDetail(
             WorkCard card, boolean owned, boolean liked, boolean downloadable, Long projectId,
             List<WorkClone.Mode> cloneModes, List<ChapterEntry> chapters, BibleSnapshot bible,
@@ -94,6 +105,7 @@ public final class CommunityDtos {
             List<WorkCard> inPackages) {
     }
 
+    /** 게시된 챕터 본문과 앞뒤 챕터 번호 */
     public record WorkChapterResponse(int number, String title, String content, Integer previous, Integer next) {
     }
 
@@ -123,6 +135,7 @@ public final class CommunityDtos {
             @Size(max = 500) String coverUrl) {
     }
 
+    /** 이어쓰기 제안 요청. 커서 앞뒤 본문을 보냅니다. */
     public record CompleteRequest(@Size(max = 8000) String before, @Size(max = 2000) String after) {
     }
 
@@ -149,10 +162,12 @@ public final class CommunityDtos {
     public record CloneResponse(Long projectId, WorkClone.Mode mode, int revision) {
     }
 
+    /** Clone 네트워크의 작품 하나. parentId가 원본입니다. */
     public record NetworkNode(Long workId, Long parentId, String title, UserSummary author, int revision,
                               int likeCount, int cloneCount, boolean current) {
     }
 
+    /** Clone 기록 한 건. 파생작을 게시했으면 derivedWorkId가 있습니다. */
     public record CloneEntry(UserSummary user, WorkClone.Mode mode, int revision, Instant createdAt, Long derivedWorkId) {
     }
 
@@ -160,10 +175,12 @@ public final class CommunityDtos {
                                List<CloneEntry> clones) {
     }
 
+    /** 원본과 내 챕터 비교. state: SAME, CHANGED, ONLY_LOCAL, ONLY_UPSTREAM */
     public record UpstreamChapter(int number, String upstreamTitle, String localTitle, String state, int changedChars,
                                   String upstreamContent, String localContent) {
     }
 
+    /** 원본 비교 결과. available이 false면 원본을 볼 수 없습니다. */
     public record UpstreamCompare(Long workId, String title, WorkClone.Mode mode, int clonedRevision, int currentRevision,
                                   boolean available, List<UpstreamChapter> chapters) {
     }
@@ -214,9 +231,11 @@ public final class CommunityDtos {
                                  @Size(max = 200) String label) {
     }
 
+    /** 패키지 연속성 검사 결과. skippedTitles는 설정을 볼 수 없어 건너뛴 작품입니다. */
     public record PackageReportView(List<PackageReport.Issue> issues, int score, List<String> skippedTitles, Instant createdAt) {
     }
 
+    /** 내 작품을 패키지에 넣고 싶다는 요청 한 건 */
     public record PackageRequest(Long itemId, Long packageId, String packageTitle, UserSummary requester, WorkCard work,
                                  Instant createdAt) {
     }
@@ -248,12 +267,14 @@ public final class CommunityDtos {
     public record CommentEditRequest(@NotBlank @Size(max = 2000) String content) {
     }
 
+    /** 댓글 한 건과 보는 사람의 수정·삭제 권한 */
     public record CommentView(Long id, Long parentId, UserSummary author, String content, boolean hidden, boolean canEdit,
                               boolean canDelete, Instant createdAt, Instant updatedAt) {
     }
 
     // ───────────── 이슈 ─────────────
 
+    /** 달성 축하 한 건 (IssueEvent) */
     public record Celebration(Long id, IssueEvent.Metric metric, int threshold, String message, WorkCard work,
                               Instant createdAt) {
     }
@@ -267,6 +288,7 @@ public final class CommunityDtos {
                                long achievements) {
     }
 
+    /** 공개 프로필. 이메일은 넣지 않습니다. */
     public record Profile(UserSummary user, String bio, String website, Instant joinedAt, boolean self,
                           boolean blockedByMe, boolean suspended, ProfileStats stats) {
     }

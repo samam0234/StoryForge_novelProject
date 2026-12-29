@@ -7,8 +7,10 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
+/** 달성 기록 저장소. 사용: IssueService */
 public interface IssueEventRepository extends JpaRepository<IssueEvent, Long> {
 
+    /** 공개 작품의 최근 달성 30건 */
     @Query("""
             select e from IssueEvent e join fetch e.work w join fetch w.author
             where w.visibility = com.storyforge.domain.community.Work$Visibility.PUBLIC

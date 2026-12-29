@@ -6,6 +6,10 @@ import org.hibernate.type.SqlTypes;
 
 import java.util.Map;
 
+/**
+ * Story Bible의 등장인물. StoryBible에 속하며, Bible을 저장할 때 목록째 교체됩니다 (StoryBible.replace).
+ * AI에는 AiDtos.CharacterInfo로 바꿔 보냅니다.
+ */
 @Entity
 @Table(name = "character")
 public class Character {

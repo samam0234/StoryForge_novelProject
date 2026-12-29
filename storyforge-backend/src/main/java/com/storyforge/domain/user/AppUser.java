@@ -4,6 +4,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
+/**
+ * 사용자 계정: 로그인 정보, 프로필, 정지 상태, 약관 동의.
+ * 연결: 가입·로그인은 AuthService, 프로필은 ProfileService, 정지는 ModerationService·ConsoleService, 메일 인증은 AccountMailService
+ */
 @Entity
 @Table(name = "app_user")
 public class AppUser {
@@ -20,6 +24,7 @@ public class AppUser {
 
     private Instant emailVerifiedAt;
 
+    /** 비밀번호를 바꿀 때 오르는 번호. JWT(cv)·갱신 토큰·메일 토큰이 이 값과 다르면 무효입니다. */
     @Column(nullable = false)
     private long credentialVersion;
 
@@ -64,6 +69,7 @@ public class AppUser {
         this.avatarColor = avatarColor;
     }
 
+    /** 계정 정지. 쓰기 차단은 AccountGuardInterceptor가 합니다. */
     public void suspend(String reason) {
         this.suspendedAt = Instant.now();
         this.suspendedReason = reason;
@@ -79,6 +85,7 @@ public class AppUser {
         this.termsVersion = version;
     }
 
+    /** 해시를 바꾸고 버전을 올려 이전 토큰을 모두 무효로 만듭니다. */
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
         this.credentialVersion++;

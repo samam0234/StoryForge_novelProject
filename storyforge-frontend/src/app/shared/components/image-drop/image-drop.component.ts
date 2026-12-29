@@ -3,7 +3,10 @@ import { Component, inject, input, output, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { environment } from '../../../../environments/environment';
 
-/** 파일 선택, 끌어다 놓기, 클립보드 이미지로 표지를 올립니다. */
+/**
+ * 파일 선택, 끌어다 놓기, 클립보드 이미지로 표지를 올립니다.
+ * 연결: WorkEditPage, ProjectCreateDialog → 이 컴포넌트 → MediaController(/media). 받은 주소는 부모가 coverUrl로 저장합니다.
+ */
 @Component({
   selector: 'sf-image-drop',
   imports: [MatIconModule],
@@ -69,6 +72,7 @@ import { environment } from '../../../../environments/environment';
 export class ImageDropComponent {
   private readonly http = inject(HttpClient);
   readonly url = input<string | null>(null);
+  // 업로드가 끝나면 이미지 주소를 부모에 알립니다.
   readonly uploaded = output<string>();
 
   protected readonly over = signal(false);
@@ -86,6 +90,7 @@ export class ImageDropComponent {
     if (file) this.send(file);
   }
 
+  /** 클립보드에서 첫 번째 이미지만 올립니다. 글자 붙여넣기는 그대로 둡니다. */
   protected onPaste(event: ClipboardEvent): void {
     const items = event.clipboardData?.items;
     if (!items) return;
@@ -104,6 +109,7 @@ export class ImageDropComponent {
     if (file) this.send(file);
   }
 
+  /** 세 가지 입력 방식이 모두 여기로 모입니다. 형식과 크기는 서버가 검사합니다. */
   private send(file: File): void {
     this.error.set(null);
     const body = new FormData();

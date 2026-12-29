@@ -12,7 +12,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 
-/** HS256 액세스 토큰 발급. subject는 사용자 ID입니다. */
+/**
+ * HS256 액세스 토큰 발급. subject는 사용자 ID입니다.
+ * 연결: AuthService → 이 클래스 → JwtConfig.jwtEncoder(액세스 토큰), RefreshTokenService(갱신 토큰)
+ */
 @Service
 public class TokenService {
 
@@ -29,6 +32,7 @@ public class TokenService {
         this.refreshTokens = refreshTokens;
     }
 
+    /** 토큰 한 쌍을 만듭니다. cv는 JwtConfig.jwtDecoder가 요청마다 DB와 비교합니다. */
     public AuthResponse issue(AppUser user) {
         Instant now = Instant.now();
         Instant expiresAt = now.plus(properties.ttl());

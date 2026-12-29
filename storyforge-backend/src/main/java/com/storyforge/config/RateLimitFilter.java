@@ -22,6 +22,7 @@ import java.util.Set;
  * 운영은 PostgreSQL 창을 써서 서버 여러 대가 같은 한도를 공유합니다. 단위 테스트는 메모리 창을 씁니다.
  * 로그인·가입은 IP별, AI 생성·가이드챗과 커뮤니티 작성은 사용자별로 셉니다. 공유 방문은 IP별로 셉니다.
  * 신뢰하는 프록시 뒤에서만 X-Forwarded-For의 실제 클라이언트를 씁니다.
+ * 연결: SecurityConfig가 토큰 인증 필터 뒤에 등록 → RateLimitCounter로 셈 → 초과하면 429
  */
 public class RateLimitFilter extends OncePerRequestFilter {
 
@@ -44,6 +45,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.counter = counter;
     }
 
+    /**
+     * 경로로 제한 종류(auth, generate, visit, community)를 정하고 한도를 넘으면 막습니다.
+     * 여기에 없는 경로는 제한하지 않습니다.
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
@@ -77,6 +82,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
+    /** 로그인 사용자는 ID로, 익명은 IP로 셉니다. */
     private String principal(HttpServletRequest request) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return auth != null && auth.isAuthenticated() ? auth.getName() : ClientAddresses.resolve(request, trustedProxies);
@@ -86,6 +92,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         return counter.tryAcquire(key, limit, clock.millis());
     }
 
+    /** 다른 오류와 같은 ProblemDetail 형식의 429 응답 */
     private void reject(HttpServletResponse response) throws IOException {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
                 "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.");

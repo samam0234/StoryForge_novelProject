@@ -9,7 +9,10 @@ import { IssueBoard } from '../../core/models/community';
 import { UserChipComponent } from '../../shared/components/user-chip/user-chip.component';
 import { WorkCardComponent } from '../../shared/components/work-card/work-card.component';
 
-/** 이슈: 달성 축하, 최근 7일 인기작, 새 작품 */
+/**
+ * 이슈: 달성 축하, 최근 7일 인기작, 새 작품
+ * 연결: /issues → 이 화면 → CommunityApi.issues → UserController. 작품은 WorkCardComponent로 보여 줍니다.
+ */
 @Component({
   selector: 'sf-issues-page',
   imports: [DatePipe, RouterLink, MatIconModule, MatProgressBarModule, UserChipComponent, WorkCardComponent],

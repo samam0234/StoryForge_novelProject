@@ -16,6 +16,7 @@ import java.util.Set;
 /**
  * 쓰기 요청 전에 계정 상태를 확인합니다. JWT는 만료 전까지 유효하므로,
  * 정지되었거나 삭제된 계정의 토큰은 여기서 막습니다. 읽기는 막지 않습니다.
+ * 등록: WebMvcConfig (OwnershipInterceptor보다 먼저 실행). 정지 처리는 ModerationService, ConsoleService가 합니다.
  */
 @Component
 public class AccountGuardInterceptor implements HandlerInterceptor {
@@ -30,6 +31,7 @@ public class AccountGuardInterceptor implements HandlerInterceptor {
         this.currentUser = currentUser;
     }
 
+    /** 읽기·익명 요청은 통과, 삭제된 계정은 401, 정지된 계정은 403입니다. */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         if (request.getDispatcherType() != DispatcherType.REQUEST || READ_METHODS.contains(request.getMethod())) {

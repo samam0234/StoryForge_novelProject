@@ -30,6 +30,8 @@ import java.util.Set;
 /**
  * 신고, 관리자 조치, 사용자 차단. 숨긴 글은 지우지 않고 복원할 수 있습니다.
  * 계정 정지는 쓰기만 막습니다 (AccountGuardInterceptor).
+ * 연결: ModerationController(신고·차단·단건 처리), ConsoleService(일괄 처리) → 이 클래스
+ * 이어지는 처리: NotificationService(작성자·신고자 알림), AdminAudit(조치 이력)
  */
 @Service
 @Transactional(readOnly = true)
@@ -85,6 +87,7 @@ public class ModerationService {
         return new ReportReceipt(saved.getId(), saved.getStatus());
     }
 
+    /** 상태별 신고 목록 (관리자만) */
     public PageResponse<ReportView> list(Status status, int page, int size, Long adminId) {
         policy.requireAdmin(adminId);
         Page<ContentReport> result = reports.findByStatusOrderByCreatedAtDescIdDesc(status,
@@ -93,6 +96,7 @@ public class ModerationService {
                 result.getNumber(), result.getSize());
     }
 
+    /** 신고 한 건 처리 (관리자만) */
     @Transactional
     public ReportView decide(Long reportId, DecideRequest request, Long adminId) {
         return applyDecision(reportId, request, adminId, new HashSet<>());
@@ -104,6 +108,10 @@ public class ModerationService {
         return applyDecision(reportId, request, adminId, changedAccounts);
     }
 
+    /**
+     * 조치 공통 처리: 권한 → 잠금 → 현재 상태 확인 → 조치 → 알림 → 이력
+     * 화면을 연 뒤 대상 상태가 바뀌었으면 409로 새로고침을 안내합니다.
+     */
     private ReportView applyDecision(Long reportId, DecideRequest request, Long adminId, Set<Long> changedAccounts) {
         policy.requireAdmin(adminId);
         reports.lockOperations();
@@ -165,6 +173,7 @@ public class ModerationService {
         return view(report);
     }
 
+    /** 같은 대상의 대기 신고를 모두 닫고 신고자에게 결과를 알립니다. */
     private void closeOpen(TargetType type, Long id, Status status, Long adminId, String note) {
         for (ContentReport r : reports.findByTargetTypeAndTargetIdAndStatus(type, id, Status.OPEN)) {
             r.close(status, adminId, note);
@@ -190,6 +199,7 @@ public class ModerationService {
         }
     }
 
+    /** 대상 종류에 맞는 엔티티의 숨김 표시를 바꿉니다. */
     private void setHidden(TargetType type, Long id, boolean hidden) {
         switch (type) {
             case WORK -> works.findById(Objects.requireNonNull(id)).ifPresent(w -> w.setHidden(hidden));
@@ -199,6 +209,7 @@ public class ModerationService {
         }
     }
 
+    /** 신고에 대상의 현재 상태를 붙여 관리자 화면용으로 바꿉니다. */
     private ReportView view(ContentReport r) {
         return new ReportView(r.getId(), r.getTargetType(), r.getTargetId(), r.getReason(), r.getDetail(), r.getStatus(),
                 UserSummary.from(r.getReporter()),
@@ -237,6 +248,7 @@ public class ModerationService {
 
     // ───────────── 차단 ─────────────
 
+    /** 차단. 이미 차단했으면 그대로 둡니다. */
     @Transactional
     public void block(Long blocker, Long blocked) {
         if (blocker.equals(blocked)) {
@@ -246,11 +258,13 @@ public class ModerationService {
         blocks.block(blocker, blocked);
     }
 
+    /** 차단 해제 */
     @Transactional
     public void unblock(Long blocker, Long blocked) {
         blocks.unblock(blocker, blocked);
     }
 
+    /** 내가 차단한 사용자 */
     public List<UserSummary> blockedUsers(Long blocker) {
         List<Long> ids = blocks.findByBlockerIdOrderByCreatedAtDesc(blocker).stream().map(item -> item.getBlockedId()).toList();
         return users.findAllById(ids).stream().map(UserSummary::from).toList();

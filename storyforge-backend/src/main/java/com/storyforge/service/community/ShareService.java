@@ -20,7 +20,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/** 공유 기록과 공유 그래프. 누가 어디에 공유했는지는 공개 정보입니다 (입력 화면에서 안내). */
+/**
+ * 공유 기록과 공유 그래프. 누가 어디에 공유했는지는 공개 정보입니다 (입력 화면에서 안내).
+ * 연결: WorkController → 이 클래스 → WorkShareRepository, IssueService(달성), NotificationService(작가 알림)
+ */
 @Service
 @Transactional(readOnly = true)
 public class ShareService {
@@ -44,6 +47,7 @@ public class ShareService {
         this.issues = issues;
     }
 
+    /** 공유를 기록하고, 방문 집계용 토큰을 돌려줍니다. */
     @Transactional
     public ShareCreated share(Long workId, ShareRequest request, Long userId) {
         Work work = workService.loadVisible(workId, userId);
@@ -75,6 +79,7 @@ public class ShareService {
         };
     }
 
+    /** 최근 공유 500건과 방문 수 합계 */
     public ShareGraph graph(Long workId, Long viewerId) {
         workService.loadVisible(workId, viewerId);
         List<WorkShare> list = shares.findTop500ByWorkIdOrderByCreatedAtDesc(workId);

@@ -16,6 +16,8 @@ import { StoryTrailer } from './story-trailer.component';
 /**
  * 메인 페이지(`/`). 로그인하지 않으면 서비스 소개를, 로그인하면 이어서 쓸 원고를 먼저 보여 줍니다.
  * 작업 목록 전체는 "내 프로젝트"(`/projects`)에 있습니다.
+ * 연결: / → 이 화면 → StoryforgeApi(내 프로젝트), CommunityApi.issues(추천 작품)
+ * 소개 구역은 IdeaFlow, StoryTrailer, ContinuityDemo가 그립니다.
  */
 @Component({
   selector: 'sf-home-page',
@@ -361,6 +363,7 @@ export class HomePage {
   protected readonly trending = signal(false);
 
   private readonly active = computed(() => (this.projects() ?? []).filter((p) => p.status !== 'COMPLETED'));
+  // 가장 앞의 진행 중 프로젝트를 크게, 그다음 세 개를 작게 보여 줍니다.
   protected readonly current = computed(() => this.active()[0]);
   protected readonly others = computed(() => this.active().slice(1, 4));
 
@@ -376,6 +379,7 @@ export class HomePage {
     // 작품을 못 불러와도 소개와 작업 시작은 할 수 있어야 하므로 이 부분만 숨깁니다.
     this.community.issues().subscribe({
       next: (b) => {
+        // 인기작이 네 개보다 적으면 새 작품을 대신 보여 줍니다.
         const hot = b.trending.length >= 4;
         this.trending.set(hot);
         this.works.set((hot ? b.trending : b.fresh).slice(0, 4));

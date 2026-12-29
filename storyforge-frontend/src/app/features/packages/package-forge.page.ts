@@ -32,6 +32,7 @@ import { PackageMapComponent } from '../../shared/components/package-map/package
 /**
  * 패키지포지: 내가 게시한 작품을 하나의 세계로 묶습니다.
  * workId가 없으면 새로 만들고, 있으면 구성, 독서 순서, 연결 지도를 편집합니다.
+ * 연결: /package-forge[/:workId] → 이 화면 → CommunityApi → PackageController. 정보 수정과 상세 조회는 WorkController입니다.
  */
 @Component({
   selector: 'sf-package-forge-page',
@@ -428,6 +429,7 @@ export class PackageForgePage {
   protected readonly checking = signal(false);
   protected readonly report = signal<PackageReportView | null>(null);
   protected readonly items = computed(() => this.detail()?.packageView?.items ?? []);
+  // 이미 들어 있는 작품은 추가 목록에서 뺍니다.
   protected readonly addable = computed(() => {
     const inside = new Set(this.items().map((i) => i.work.id));
     return this.mine().filter((w) => !inside.has(w.id));
@@ -448,6 +450,7 @@ export class PackageForgePage {
   protected linkLabel = '';
 
   constructor() {
+    // 패키지 안에는 패키지를 넣지 않으므로 단독 작품만 고릅니다.
     this.api.myWorks().subscribe((list) => this.mine.set(list.filter((w) => w.kind !== 'PACKAGE')));
     effect(() => {
       const id = this.workId();
@@ -459,6 +462,7 @@ export class PackageForgePage {
     });
   }
 
+  /** 패키지를 다시 읽습니다. 입력 칸은 처음 열 때만 채워 편집 중인 값을 덮어쓰지 않습니다. */
   private reload(id: number, fillForm = false): void {
     this.api.work(id).subscribe({
       next: (d) => {
@@ -476,6 +480,7 @@ export class PackageForgePage {
     });
   }
 
+  /** 작품 사이의 설정 충돌을 AI로 검사합니다 → PackageContinuityService */
   protected runCheck(): void {
     const d = this.detail();
     if (!d) return;
@@ -501,6 +506,7 @@ export class PackageForgePage {
     });
   }
 
+  /** 고른 작품으로 새 패키지를 만들고 편집 화면으로 이동합니다. */
   protected create(): void {
     this.run(
       this.api.createPackage({
@@ -517,6 +523,7 @@ export class PackageForgePage {
     );
   }
 
+  /** 제목·소개·유형·세계관 메모를 저장합니다. Clone 정책과 내려받기 설정은 그대로 보냅니다. */
   protected saveMeta(): void {
     const d = this.detail();
     if (!d) return;
@@ -539,6 +546,7 @@ export class PackageForgePage {
     );
   }
 
+  /** 독서 순서를 바꿉니다. 화면을 먼저 바꾸고 서버에 저장합니다. */
   protected drop(event: CdkDragDrop<unknown>): void {
     const d = this.detail();
     if (!d?.packageView || event.previousIndex === event.currentIndex) return;
@@ -553,6 +561,7 @@ export class PackageForgePage {
     if (d) this.run(this.api.updatePackageItem(d.card.id, itemId, { role, note }), () => this.reload(d.card.id));
   }
 
+  /** 다른 작가의 작품이면 승인 요청(PENDING)이 됩니다. 작가는 MyWorksPage에서 답합니다. */
   protected addItem(memberWorkId: number): void {
     const d = this.detail();
     if (!d) return;
@@ -569,6 +578,7 @@ export class PackageForgePage {
     if (d && confirm('이 작품을 패키지에서 뺄까요?')) this.run(this.api.removePackageItem(d.card.id, itemId), () => this.reload(d.card.id));
   }
 
+  /** 롱품과 숏품을 차례로 검색해 합치고, 내 작품과 이미 넣은 작품은 뺍니다. */
   protected searchOthers(): void {
     const q = this.otherQ.trim();
     if (!q) return;
@@ -580,6 +590,7 @@ export class PackageForgePage {
     });
   }
 
+  /** 두 작품의 관계를 연결합니다. PackageMapComponent에 선으로 보입니다. */
   protected addLink(): void {
     const d = this.detail();
     if (!d || !this.linkFrom || !this.linkTo) return;
@@ -605,6 +616,7 @@ export class PackageForgePage {
     return LINK_TYPES.find((l) => l.value === type)?.label ?? '';
   }
 
+  /** 요청 공통 처리: 버튼 잠금 → 성공 처리 또는 오류 안내 */
   private run<T>(request: Observable<T>, done: (r: T) => void): void {
     this.busy.set(true);
     request.subscribe({

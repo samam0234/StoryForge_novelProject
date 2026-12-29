@@ -17,7 +17,10 @@ export interface ReportDialogData {
   label: string;
 }
 
-/** 신고. 신고자는 작성자에게 알려지지 않습니다. */
+/**
+ * 신고. 신고자는 작성자에게 알려지지 않습니다.
+ * 연결: WorkDetailPage, PostDetailPage, CommentThreadComponent, ProfilePage → 이 창 → CommunityApi.report → ModerationController
+ */
 @Component({
   selector: 'sf-report-dialog',
   imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],

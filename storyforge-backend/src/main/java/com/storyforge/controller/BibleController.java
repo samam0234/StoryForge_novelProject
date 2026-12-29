@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Story Bible API (파이프라인 1단계).
+ * 연결: 조회는 BibleService, 상태가 걸린 생성·수정·확정은 PipelineOrchestrator가 맡습니다.
+ */
 @RestController
 @RequestMapping("/api/v1/projects/{projectId}/bible")
 public class BibleController {
@@ -24,6 +28,7 @@ public class BibleController {
         this.orchestrator = orchestrator;
     }
 
+    /** 현재 Bible 조회. 아직 없으면 404입니다. */
     @GetMapping
     public BibleResponse get(@PathVariable Long projectId) {
         return BibleResponse.from(bibleService.get(projectId));
@@ -35,11 +40,13 @@ public class BibleController {
         return bibleService.versions(projectId);
     }
 
+    /** 사용자가 직접 수정한 내용으로 전체 교체 (BIBLE_DRAFT에서만) */
     @PutMapping
     public BibleResponse update(@PathVariable Long projectId, @Valid @RequestBody UpdateBibleRequest request) {
         return orchestrator.updateBible(projectId, request);
     }
 
+    /** 사용자 프롬프트로 AI 초안 생성 → FastAPI /internal/generate/bible */
     @PostMapping("/generate")
     public BibleResponse generate(@PathVariable Long projectId, @Valid @RequestBody GenerateBibleRequest request) {
         return orchestrator.generateBible(projectId, request.prompt());

@@ -6,7 +6,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
-/** 작업 그래프와 활동 잔디의 원본. 요약에 본문을 넣지 않습니다 (게시하면 공개됨). */
+/**
+ * 작업 그래프와 활동 잔디의 원본. 요약에 본문을 넣지 않습니다 (게시하면 공개됨).
+ * 저장: ActivityService. 조회: ActivityEventRepository. 게시글 활동은 post, 작품 활동은 work, 원고 작업은 projectId에 연결됩니다.
+ */
 @Entity
 @Table(name = "activity_event")
 public class ActivityEvent {

@@ -3,7 +3,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { ModerationApi } from '../../core/api/moderation-api.service';
 
-/** 외부 언어 모델로 원고가 나갈 때만 보여 줍니다. */
+/**
+ * 외부 언어 모델로 원고가 나갈 때만 보여 줍니다.
+ * 연결: Bible·Outline·챕터 화면과 가이드챗 → 이 컴포넌트 → ModerationApi.llmNotice. 조회에 실패하면 아무것도 보여 주지 않습니다.
+ */
 @Component({
   selector: 'sf-llm-notice',
   template: `

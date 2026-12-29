@@ -6,6 +6,7 @@ import java.time.Instant;
 
 /**
  * 참여자끼리 남기는 작업 커밋. 메시지와 인용 구간은 이 프로젝트 안에서만 보입니다.
+ * 원고 버전이 아니라 작업 메모입니다. parentId는 바로 앞 커밋이고, 다루는 곳은 CollaborationService입니다.
  */
 @Entity
 @Table(name = "work_commit")

@@ -5,7 +5,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
-/** 공유 기록: 누가, 어디에 공유했는지와 그 링크로 들어온 방문 수 */
+/**
+ * 공유 기록: 누가, 어디에 공유했는지와 그 링크로 들어온 방문 수
+ * token이 공유 링크에 붙어 방문을 셉니다. 다루는 곳: ShareService
+ */
 @Entity
 @Table(name = "work_share")
 public class WorkShare {

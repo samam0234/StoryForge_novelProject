@@ -10,6 +10,7 @@ export type ProjectStatus =
   | 'CHAPTER_REVIEW'
   | 'COMPLETED';
 
+/** 단계 순서와 이름 → PipelineStepperComponent, DashboardPage의 진행률 */
 export const PIPELINE_STAGES: { status: ProjectStatus; label: string }[] = [
   { status: 'BIBLE_DRAFT', label: 'Bible 작성' },
   { status: 'BIBLE_CONFIRMED', label: 'Bible 확정' },
@@ -20,16 +21,19 @@ export const PIPELINE_STAGES: { status: ProjectStatus; label: string }[] = [
   { status: 'COMPLETED', label: '완료' },
 ];
 
+/** 단계의 순서(0부터). 단계끼리 앞뒤를 비교할 때 씁니다. */
 export function stageIndex(status: ProjectStatus): number {
   return PIPELINE_STAGES.findIndex((s) => s.status === status);
 }
 
+/** 단계의 한국어 이름 */
 export function stageLabel(status: ProjectStatus): string {
   return PIPELINE_STAGES[stageIndex(status)]?.label ?? status;
 }
 
 export type ExportFormat = 'md' | 'txt' | 'docx' | 'pdf' | 'html' | 'epub' | 'odt' | 'rtf';
 
+/** 프로젝트 형식: 장편 또는 단편 */
 export type ProjectForm = 'LONG' | 'SHORT';
 
 export const EXPORT_FORMATS: { value: ExportFormat; label: string }[] = [
@@ -51,6 +55,7 @@ export const MODEL_OPTIONS: { value: string; label: string }[] = [
   { value: 'claude-opus-5-5', label: '강력 · Opus 5.5 (medium)' },
 ];
 
+/** 로그인한 내 정보. AuthService가 세션에 보관합니다. */
 export interface User {
   id: number;
   email: string;
@@ -65,6 +70,7 @@ export interface User {
   emailVerified?: boolean;
 }
 
+/** 로그인·가입·갱신의 공통 응답 → AuthService.store */
 export interface AuthResponse {
   accessToken: string;
   tokenType: string;
@@ -74,6 +80,7 @@ export interface AuthResponse {
   user: User;
 }
 
+/** 작업 중인 소설 프로젝트. 게시한 작품은 community.ts의 WorkCard입니다. */
 export interface Project {
   id: number;
   title: string;
@@ -100,6 +107,7 @@ export interface Project {
   coverUrl?: string | null;
 }
 
+/** 파이프라인 상태 → ProjectContext. nextChapterNumber는 다음에 생성·검토할 챕터입니다. */
 export interface ProjectStatusInfo {
   projectId: number;
   status: ProjectStatus;
@@ -117,6 +125,7 @@ export interface Character {
   currentState?: Record<string, unknown> | null;
 }
 
+/** 세계관·테마·톤·캐릭터 설정집 (기획서 §6.1) */
 export interface StoryBible {
   projectId: number;
   worldSetting: string | null;
@@ -127,6 +136,7 @@ export interface StoryBible {
   characters: Character[];
 }
 
+/** 챕터 하나의 줄거리 계획 (기획서 §6.2) */
 export interface OutlineChapter {
   order: number;
   title: string;
@@ -142,6 +152,7 @@ export interface Outline {
   updatedAt: string;
 }
 
+/** 연속성 이슈 하나. evidence는 본문 인용, reference는 근거 설정, suggestion은 수정 제안입니다. */
 export interface ContinuityIssue {
   evidence?: string | null;
   reference?: string | null;
@@ -151,6 +162,7 @@ export interface ContinuityIssue {
   severity: 'low' | 'medium' | 'high' | string;
 }
 
+/** 챕터 연속성 검증 결과 → ChapterWorkspacePage */
 export interface ContinuityReport {
   issues: ContinuityIssue[];
   score: number;
@@ -174,6 +186,7 @@ export interface Chapter {
   needsReview: boolean;
 }
 
+/** 챕터 이력. source는 AI 생성, 직접 수정, Clone 중 하나입니다. */
 export interface ChapterVersion {
   version: number;
   source: 'GENERATED' | 'EDITED' | 'CLONED';
@@ -182,6 +195,7 @@ export interface ChapterVersion {
   createdAt: string;
 }
 
+/** 특정 시점의 Bible 내용. 이력 비교와 작품 상세의 세계관 탭에서 씁니다. */
 export interface BibleSnapshot {
   worldSetting: string | null;
   theme: string | null;

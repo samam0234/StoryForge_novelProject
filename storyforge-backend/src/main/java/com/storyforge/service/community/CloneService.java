@@ -31,6 +31,8 @@ import java.util.stream.Collectors;
  * Clone: 작품의 창작 자료를 내 프로젝트로 가져옵니다. 공유가 "읽을 링크 전달"이라면 Clone은 "이어서 쓸 작업본 만들기"입니다.
  * 범위에 따라 파이프라인 시작 상태가 다릅니다. 전이 규칙은 그대로이며 시작 상태만 정합니다.
  * WORLD → BIBLE_DRAFT, PLOT → OUTLINE_DRAFT, FULL → CHAPTER_REVIEW (복제 원고도 앞 장부터 다시 승인)
+ * 연결: WorkController(Clone·네트워크), ProjectCommunityController(원본 비교·가져오기) → 이 클래스
+ * 자료 복사는 BibleService·OutlineService·ChapterService에 맡기고, 원본 작가에게는 NotificationService로 알립니다.
  */
 @Service
 @Transactional(readOnly = true)
@@ -74,6 +76,7 @@ public class CloneService {
         this.issues = issues;
     }
 
+    /** 허용 범위 확인 → 프로젝트 생성 → Bible·Outline·원고 복사 → 집계·활동·알림 순서입니다. */
     @Transactional
     public CloneResponse cloneWork(Long workId, CloneRequest request, Long userId) {
         Work work = workService.loadVisible(workId, userId);
@@ -95,6 +98,7 @@ public class CloneService {
 
         BibleSnapshot bible = work.getBibleSnapshot();
         bibles.replace(project, bible.worldSetting(), bible.theme(), bible.tone(), bible.characters().stream()
+                // 진행 중 상태는 원본 이야기의 것이므로 가져오지 않습니다.
                 .map(c -> new Character(c.name(), c.description(), c.personality(), c.relationships(), null))
                 .toList());
         if (request.mode() != WorkClone.Mode.WORLD) {
@@ -129,6 +133,7 @@ public class CloneService {
         Work work = workService.loadVisible(workId, viewerId);
         Work root = work;
         Set<Long> seen = new HashSet<>(List.of(work.getId()));
+        // 볼 수 있는 가장 위 원본까지 올라갑니다. seen은 순환을 막습니다.
         while (root.getParentWorkId() != null && seen.add(root.getParentWorkId())) {
             Work parent = works.findWithAuthor(root.getParentWorkId()).orElse(null);
             if (parent == null || !parent.isListed()) {
@@ -140,6 +145,7 @@ public class CloneService {
         nodes.add(node(root, null, workId));
         Set<Long> visited = new HashSet<>(List.of(root.getId()));
         List<Long> frontier = List.of(root.getId());
+        // 뿌리부터 한 단계씩 내려가며 공개된 파생작을 모읍니다.
         while (!frontier.isEmpty() && nodes.size() < MAX_NODES) {
             List<Long> next = new ArrayList<>();
             for (Work child : works.findByParentWorkIdIn(frontier)) {
@@ -167,6 +173,7 @@ public class CloneService {
                 clones.countByWorkIdAndMode(workId, WorkClone.Mode.FULL), entries);
     }
 
+    /** 작품을 네트워크 노드로 바꿉니다. */
     private static NetworkNode node(Work w, Long parentId, Long currentId) {
         return new NetworkNode(w.getId(), parentId, w.getTitle(), UserSummary.from(w.getAuthor()), w.getRevision(),
                 w.getLikeCount(), w.getCloneCount(), w.getId().equals(currentId));
@@ -198,7 +205,10 @@ public class CloneService {
                 upstream.getRevision(), true, rows);
     }
 
-    /** 원본 최신 게시본의 한 챕터를 내 Draft로 가져옵니다. 전체 원고 Clone이 검토 단계일 때만 됩니다. */
+    /**
+     * 원본 최신 게시본의 한 챕터를 내 Draft로 가져옵니다. 전체 원고 Clone이 검토 단계일 때만 됩니다.
+     * 저장은 ChapterService.pullFromUpstream이 하고, 바뀐 비교 결과를 돌려줍니다.
+     */
     @Transactional
     public UpstreamCompare pullChapter(Long projectId, int number, Long userId) {
         Project project = projectService.load(projectId);
@@ -230,6 +240,7 @@ public class CloneService {
         return compare(projectId, userId);
     }
 
+    /** 지금 볼 수 있는 원본만 돌려줍니다. 비공개나 숨김이면 409입니다. */
     private Work readableUpstream(Project project, Long userId) {
         if (project.getClonedFromRevision() == null || project.getClonedFromWorkId() == null) {
             throw new InvalidStateException("원본이 없어 할 수 없습니다.");
@@ -245,6 +256,7 @@ public class CloneService {
         return all;
     }
 
+    /** 챕터 하나를 비교해 SAME, CHANGED, ONLY_LOCAL, ONLY_UPSTREAM으로 나눕니다. */
     private static UpstreamChapter row(int number, WorkChapter theirs, Chapter ours) {
         String theirText = theirs == null ? null : theirs.getContent();
         String ourText = ours == null ? null : ours.getContent();

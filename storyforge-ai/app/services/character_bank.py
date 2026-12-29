@@ -3,6 +3,7 @@
 같은 이름은 작품이 달라도 다시 쓰지 않습니다.
 설명은 ChromaDB에 넣어, 새 인물이 기존 인물과 너무 비슷하면 프롬프트에 피하라고 넣습니다.
 """
+# 연결: bible_generator, scripts/embed_characters.py → CharacterBank → data/(names.json, used_characters.json, chroma)
 from __future__ import annotations
 
 import json
@@ -43,6 +44,7 @@ class _OverlapEmbedding:
         return [v / norm for v in vec]
 
 
+# 흐름: reserve(이름 배정) → similar_notes(비슷한 인물 찾기) → commit(사용 기록)
 class CharacterBank:
     def __init__(self, root: Path | None = None) -> None:
         base = root or _ROOT
@@ -51,14 +53,17 @@ class CharacterBank:
         self.chroma_path = base / "chroma"
         self._collection = None
 
+    # 미리 준비한 이름 풀
     def all_names(self) -> list[dict]:
         return json.loads(self.names_path.read_text(encoding="utf-8"))
 
+    # 지금까지 작품에 쓴 이름과 설명
     def used(self) -> list[dict]:
         if not self.used_path.exists():
             return []
         return json.loads(self.used_path.read_text(encoding="utf-8"))
 
+    # 쓰지 않은 이름을 count개 고릅니다. 기록은 commit에서 하므로 고르기만 해서는 사용한 것이 아닙니다.
     def reserve(self, count: int) -> list[dict]:
         taken = {row["name"] for row in self.used()}
         fresh = [row for row in self.all_names() if row["name"] not in taken]
@@ -81,6 +86,7 @@ class CharacterBank:
                 break
         return picked
 
+    # 아이디어와 비슷한 기존 인물 설명. 거리 0.35 미만만 돌려주며, ChromaDB가 없으면 빈 목록입니다.
     def similar_notes(self, idea: str, limit: int = 3) -> list[str]:
         collection = self._collection_or_none()
         if collection is None or collection.count() == 0 or not idea.strip():
@@ -94,6 +100,7 @@ class CharacterBank:
                 notes.append(doc)
         return notes
 
+    # 새 인물을 JSON에 기록하고, ChromaDB를 쓸 수 있으면 설명도 넣습니다.
     def commit(self, characters: list, work_title: str) -> None:
         rows = self.used()
         taken = {row["name"] for row in rows}
@@ -126,6 +133,7 @@ class CharacterBank:
         collection.upsert(ids=ids, documents=documents, metadatas=metadatas)
         return int(collection.count())
 
+    # ChromaDB는 선택 사항입니다. 설치되지 않았거나 열 수 없으면 None을 돌려주고 이름 중복 방지만 동작합니다.
     def _collection_or_none(self):
         if self._collection is not None:
             return self._collection

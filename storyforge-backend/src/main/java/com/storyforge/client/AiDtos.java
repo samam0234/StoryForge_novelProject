@@ -9,20 +9,25 @@ import java.util.Map;
 
 /**
  * Spring Boot ↔ FastAPI 내부 계약. storyforge-ai/app/models/schemas.py와 필드를 맞춥니다.
+ * 만드는 곳: PipelineOrchestrator, StoryScoutService, GuideService, PackageContinuityService, WorkService
+ * 보내는 곳: AiServiceClient(HTTP·SSE), LiveSessionHandler(웹소켓)
  */
 public final class AiDtos {
 
     private AiDtos() {
     }
 
+    /** 프로젝트 설정. model이 비어 있으면 AI 서비스 기본 모델을 씁니다. */
     public record ProjectInfo(String title, String genre, String model, String defaultTone,
                               String form, String creativeBrief) {
     }
 
+    /** 인물 설정. DB의 Character를 AI에 보내는 모양입니다. */
     public record CharacterInfo(String name, String description, String personality, String relationships,
                                 Map<String, Object> currentState) {
     }
 
+    /** 확정된 Story Bible. Outline·챕터 생성과 검증의 기준 설정입니다. */
     public record BibleInfo(String worldSetting, String theme, String tone, List<CharacterInfo> characters) {
     }
 
@@ -42,6 +47,7 @@ public final class AiDtos {
     }
 
     // POST /internal/generate/chapter (SSE)
+    /** 이전 챕터 요약. endingExcerpt는 바로 앞 장에만 넣는 본문 끝부분입니다. */
     public record PreviousChapter(int number, String title, String summary, String endingExcerpt) {
         public PreviousChapter(int number, String title, String summary) {
             this(number, title, summary, null);
@@ -55,6 +61,7 @@ public final class AiDtos {
                                  List<String> activeNames, List<String> relatedSettings) {
     }
 
+    /** 연속성 검증 결과. ContinuityReport로 저장합니다. */
     public record ContinuityResult(List<ContinuityIssue> issues, int score) {
     }
 
@@ -79,6 +86,7 @@ public final class AiDtos {
     }
 
     // POST /internal/guide/chat
+    /** 가이드챗에 넘기는 사용자 상황. GuideService.contextFor가 채웁니다. */
     public record GuideContext(String displayName, int projectCount, long publishedWorks, Long projectId,
                                String projectTitle, String projectStatus, Integer nextChapter) {
     }
@@ -97,12 +105,14 @@ public final class AiDtos {
     public record ChapterGenerateResult(String title, String content, String summary, ContinuityResult report) {
     }
 
+    // POST /internal/generate/revise
     public record SpanReviseRequest(String content, String evidence, String suggestion) {
     }
 
     public record SpanReviseResponse(String replacement) {
     }
 
+    // POST /internal/generate/complete (게시본 편집기의 이어쓰기 제안)
     public record CompletionRequest(String before, String after, String tone) {
     }
 

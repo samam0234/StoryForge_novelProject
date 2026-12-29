@@ -18,7 +18,10 @@ const STATE_LABEL: Record<UpstreamChapter['state'], string> = {
   ONLY_LOCAL: '내 프로젝트에만 있음',
 };
 
-/** Clone한 프로젝트와 원본 최신 게시본 비교 */
+/**
+ * Clone한 프로젝트와 원본 최신 게시본 비교
+ * 연결: 원본 비교 탭 → 이 화면 → CommunityApi.upstream·pullUpstreamChapter·acknowledgeUpstream → ProjectCommunityController
+ */
 @Component({
   selector: 'sf-project-upstream-page',
   imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule],
@@ -176,6 +179,7 @@ export class ProjectUpstreamPage {
   protected readonly selected = signal<number | null>(null);
   protected readonly busy = signal(false);
   protected readonly current = computed(() => this.compare()?.chapters.find((c) => c.number === this.selected()) ?? null);
+  // 원본과 내 원고를 단어 단위로 비교한 결과
   protected readonly parts = computed(() => {
     const c = this.current();
     return c ? diffWordsWithSpace(c.upstreamContent ?? '', c.localContent ?? '') : [];
@@ -188,15 +192,18 @@ export class ProjectUpstreamPage {
     return this.compare()?.mode === 'FULL' && this.ctx.is('CHAPTER_REVIEW') && r.upstreamContent !== null && r.state !== 'SAME' && r.number > confirmed;
   }
 
+  /** 원본의 한 챕터를 가져와 내 초안을 덮어씁니다. 승인할 때 다시 검증합니다. */
   protected pull(r: UpstreamChapter): void {
     if (!confirm(`${r.number}장을 원본 내용으로 덮어쓸까요? 지금 내용은 챕터 이력에 남습니다.`)) return;
     this.run(this.api.pullUpstreamChapter(this.ctx.projectId() as number, r.number), `${r.number}장을 가져왔습니다. 승인할 때 다시 검증합니다.`);
   }
 
+  /** 원고는 바꾸지 않고, 원본의 새 버전을 확인했다고만 표시합니다. */
   protected acknowledge(): void {
     this.run(this.api.acknowledgeUpstream(this.ctx.projectId() as number), '확인으로 표시했습니다.');
   }
 
+  /** 요청 공통 처리: 버튼 잠금 → 갱신된 비교 결과 반영 또는 오류 안내 */
   private run(request: Observable<UpstreamCompare>, message: string): void {
     this.busy.set(true);
     request.subscribe({

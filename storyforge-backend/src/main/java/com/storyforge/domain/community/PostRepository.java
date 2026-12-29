@@ -11,8 +11,10 @@ import org.springframework.data.repository.query.Param;
 import java.util.Collection;
 import java.util.Optional;
 
+/** 라운지 글 저장소. 사용: PostService, EngagementService, ModerationService, ProfileService, AchievementService */
 public interface PostRepository extends JpaRepository<Post, Long> {
 
+    /** 목록 검색. 숨긴 글과 내가 차단한 사람의 글을 뺍니다. */
     @EntityGraph(attributePaths = "author")
     @Query("""
             select p from Post p
@@ -33,6 +35,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @EntityGraph(attributePaths = "author")
     Page<Post> findByAuthorIdAndHiddenAtIsNullOrderByCreatedAtDesc(Long authorId, Pageable pageable);
 
+    /** 동시 요청에도 정확하도록 DB에서 바로 더합니다. */
     @Modifying
     @Query("update Post p set p.likeCount = p.likeCount + :delta where p.id = :id")
     void addLikes(@Param("id") Long id, @Param("delta") int delta);

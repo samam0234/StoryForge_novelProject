@@ -1,6 +1,9 @@
 import { Project } from '../../core/models/models';
 
-/** 지금 이어서 할 일. 판단은 백엔드가 준 상태만 보고 합니다. 메인 페이지와 내 프로젝트가 함께 씁니다. */
+/**
+ * 지금 이어서 할 일. 판단은 백엔드가 준 상태만 보고 합니다. 메인 페이지와 내 프로젝트가 함께 씁니다.
+ * 연결: HomePage, DashboardPage → 이 함수 → 프로젝트의 Bible·Outline·챕터·게시 탭 또는 작품 화면
+ */
 export function nextStep(p: Project): { label: string; link: unknown[] } {
   const base = ['/projects', p.id];
   switch (p.status) {

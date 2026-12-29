@@ -13,7 +13,10 @@ import { NotificationView } from '../core/models/community';
 
 const POLL_MS = 60_000;
 
-/** 상단 알림 종. 안 읽은 수는 1분마다 확인하고, 목록은 열 때 읽습니다. */
+/**
+ * 상단 알림 종. 안 읽은 수는 1분마다 확인하고, 목록은 열 때 읽습니다.
+ * 연결: ShellComponent 헤더 → 이 컴포넌트 → CommunityApi → NotificationController
+ */
 @Component({
   selector: 'sf-notification-bell',
   imports: [DatePipe, MatBadgeModule, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
@@ -92,11 +95,13 @@ export class NotificationBellComponent {
     this.api.unreadNotifications().subscribe({ next: (r) => this.unread.set(r.count), error: () => undefined });
   }
 
+  /** 메뉴를 열 때 최근 알림을 읽습니다. */
   protected load(): void {
     this.api.notifications(0).subscribe((r) => this.items.set(r.items));
     this.refreshCount();
   }
 
+  /** 읽음으로 표시하고 관련 화면으로 이동합니다. */
   protected open(n: NotificationView): void {
     if (!n.read) {
       this.api.readNotification(n.id).subscribe(() => this.refreshCount());
@@ -105,6 +110,7 @@ export class NotificationBellComponent {
     if (n.link?.startsWith('/')) this.router.navigateByUrl(n.link);
   }
 
+  /** 모두 읽음으로 표시합니다. 다시 읽어 오지 않고 화면의 목록만 바꿉니다. */
   protected readAll(): void {
     this.api.readAllNotifications().subscribe(() => {
       this.items.update((list) => list.map((n) => ({ ...n, read: true })));

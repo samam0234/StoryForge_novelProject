@@ -4,13 +4,17 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
-/** 패키지에 묶인 단독 작품. 순서(position)가 곧 추천 독서 순서입니다. */
+/**
+ * 패키지에 묶인 단독 작품. 순서(position)가 곧 추천 독서 순서입니다.
+ * packageWorkId는 PACKAGE 종류의 Work, member는 묶인 작품입니다. 다루는 곳: PackageService
+ */
 @Entity
 @Table(name = "package_item")
 public class PackageItem {
 
     public enum Role { MAIN, SIDE, PREQUEL, SEQUEL, SPINOFF, INTERLUDE }
 
+    /** PENDING: 다른 작가의 승인 대기, APPROVED: 독자에게 보임 */
     public enum Status { PENDING, APPROVED }
 
     @Id

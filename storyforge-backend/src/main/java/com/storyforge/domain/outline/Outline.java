@@ -9,6 +9,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 프로젝트마다 하나인 챕터별 줄거리 계획. 챕터 목록을 JSON 한 칸에 저장합니다.
+ * 저장: OutlineService.replace. 챕터 생성 컨텍스트와 전체 장 수 계산의 기준입니다.
+ */
 @Entity
 @Table(name = "outline")
 public class Outline {

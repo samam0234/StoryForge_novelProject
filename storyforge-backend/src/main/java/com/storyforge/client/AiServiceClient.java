@@ -19,6 +19,8 @@ import java.util.Objects;
 /**
  * 내부망 FastAPI AI Service 호출. 백엔드에서 FastAPI로 가는 호출은 모두 여기를 거칩니다.
  * 타임아웃, 연결 실패 재시도(동기 호출 1회), Circuit Breaker를 적용합니다 (기획서 §15).
+ * 연결: PipelineOrchestrator·GuideService·PackageContinuityService·WorkService → 이 클래스 → FastAPI /internal/**
+ * WebClient와 Circuit Breaker는 WebClientConfig에서 만들고, 실패는 AiServiceException(502)으로 통일합니다. 웹소켓만 AiLiveClient가 맡습니다.
  */
 @Component
 public class AiServiceClient {
@@ -37,37 +39,51 @@ public class AiServiceClient {
         this.circuitBreaker = aiCircuitBreaker;
     }
 
+    /** Story Bible 생성 ← PipelineOrchestrator.generateBible */
     public BibleGenerateResponse generateBible(BibleGenerateRequest request) {
         return post("/internal/generate/bible", request, BibleGenerateResponse.class);
     }
 
+    /** Outline 생성 ← PipelineOrchestrator.generateOutline */
     public OutlineGenerateResponse generateOutline(OutlineGenerateRequest request) {
         return post("/internal/generate/outline", request, OutlineGenerateResponse.class);
     }
 
-    /** 사람이 고친 원고의 재요약·재검증 */
+    /**
+     * 사람이 고친 원고의 재요약·재검증
+     * 호출: PipelineOrchestrator.confirmChapter
+     */
     public ChapterReviewResult reviewChapter(ChapterReviewRequest request) {
         return post("/internal/generate/review", request, ChapterReviewResult.class);
     }
 
+    /** 패키지 작품 사이의 설정 충돌 검사 ← PackageContinuityService.run */
     public PackageContinuityResult checkPackage(PackageContinuityRequest request) {
         return post("/internal/package/continuity", request, PackageContinuityResult.class);
     }
 
+    /** 가이드챗 HTTP 답변 ← GuideService.chat */
     public GuideChatResponse guideChat(GuideChatRequest request) {
         return post("/internal/guide/chat", request, GuideChatResponse.class);
     }
 
+    /** 커서 뒤 이어쓰기 제안 ← WorkService.complete */
     public CompletionResponse complete(CompletionRequest request) {
         return post("/internal/generate/complete", request, CompletionResponse.class);
     }
 
-    /** 인용 구간만 바꿉니다. 챕터 승인은 하지 않습니다. */
+    /**
+     * 인용 구간만 바꿉니다. 챕터 승인은 하지 않습니다.
+     * 호출: PipelineOrchestrator.reviseSpan
+     */
     public SpanReviseResponse reviseSpan(SpanReviseRequest request) {
         return post("/internal/generate/revise", request, SpanReviseResponse.class);
     }
 
-    /** 이벤트: token(본문 조각), done(ChapterGenerateResult JSON), error(메시지) */
+    /**
+     * 이벤트: token(본문 조각), done(ChapterGenerateResult JSON), error(메시지)
+     * 챕터 본문 SSE 스트림. 호출: PipelineOrchestrator.generateChapter
+     */
     public Flux<ServerSentEvent<String>> generateChapter(ChapterContext context) {
         return webClient.post()
                 .uri("/internal/generate/chapter")
@@ -81,6 +97,7 @@ public class AiServiceClient {
                         e -> new AiServiceException("AI 서비스 챕터 생성 실패: " + e.getMessage(), e));
     }
 
+    /** 동기 호출 공통 처리: 연결 실패 재시도 → 타임아웃 → Circuit Breaker → 예외 통일 */
     private <T> T post(String uri, Object body, Class<T> type) {
         T result;
         try {

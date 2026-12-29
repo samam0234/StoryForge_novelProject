@@ -5,7 +5,10 @@ import { filter, map, startWith } from 'rxjs';
 import { CommunityApi } from '../../core/api/community-api.service';
 import { WorkCommit } from '../../core/models/community';
 
-/** 주소의 commit 쿼리가 가리키는 인용 구간을 현재 화면 위에 표시합니다. */
+/**
+ * 주소의 commit 쿼리가 가리키는 인용 구간을 현재 화면 위에 표시합니다.
+ * 연결: CommitGraphComponent의 링크(?commit=번호) → ProjectShellPage 상단의 이 배너 → CommunityApi.commit
+ */
 @Component({
   selector: 'sf-commit-focus',
   template: `
@@ -50,6 +53,7 @@ export class CommitFocusBanner {
   private readonly router = inject(Router);
 
   protected readonly commit = signal<WorkCommit | null>(null);
+  // 탭을 옮길 때마다 주소에서 커밋 번호를 다시 읽습니다.
   private readonly commitId = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
@@ -84,6 +88,7 @@ export class CommitFocusBanner {
     return slice(this.commit()).after;
   }
 
+  /** 쿼리는 가장 안쪽 화면의 경로에서 읽습니다. */
   private leafCommitId(): string | null {
     let current: ActivatedRoute | null = this.route;
     while (current?.firstChild) current = current.firstChild;
@@ -91,6 +96,7 @@ export class CommitFocusBanner {
   }
 }
 
+/** 인용문을 강조 앞, 강조, 강조 뒤로 나눕니다. 범위가 인용문을 벗어나면 잘라 맞춥니다. */
 function slice(commit: WorkCommit | null): { before: string; mark: string; after: string } {
   const quote = commit?.quote ?? '';
   const start = commit?.startOffset ?? 0;

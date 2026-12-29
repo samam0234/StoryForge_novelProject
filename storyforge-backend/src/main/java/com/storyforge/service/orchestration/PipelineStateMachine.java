@@ -16,6 +16,7 @@ import static com.storyforge.domain.project.ProjectStatus.*;
 /**
  * 프로젝트 파이프라인 상태 머신. 프로젝트 상태 전이는 이 클래스를 통해서만 일어납니다.
  * 기준: 기획서 v1.3 §7.2, docs/Architecture/pipeline-state-machine.md
+ * 호출: PipelineOrchestrator, PipelineRecovery. Clone만 시작 상태를 직접 정합니다 (Project.cloned).
  */
 @Component
 public class PipelineStateMachine {
@@ -36,10 +37,12 @@ public class PipelineStateMachine {
         TRANSITIONS.put(CHAPTER_REVIEW, EnumSet.of(COMPLETED, CHAPTER_GENERATING));
     }
 
+    /** 표에 있는 전이인지 확인합니다. */
     public boolean canTransition(ProjectStatus from, ProjectStatus to) {
         return TRANSITIONS.getOrDefault(from, Set.of()).contains(to);
     }
 
+    /** 상태를 바꿉니다. 허용되지 않는 전이면 409입니다. */
     public void transition(Project project, ProjectStatus to) {
         ProjectStatus from = project.getStatus();
         if (!canTransition(from, to)) {
@@ -48,6 +51,7 @@ public class PipelineStateMachine {
         project.changeStatus(to);
     }
 
+    /** 상태를 바꾸지 않고, 지금 할 수 있는 작업인지만 확인합니다. */
     public void requireIn(Project project, ProjectStatus... allowed) {
         if (Arrays.stream(allowed).noneMatch(s -> s == project.getStatus())) {
             throw new InvalidStateException("현재 상태(" + project.getStatus() + ")에서는 할 수 없는 작업입니다. 필요한 상태: "

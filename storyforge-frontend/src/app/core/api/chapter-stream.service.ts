@@ -4,6 +4,7 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { Chapter } from '../models/models';
 
+/** 화면이 받는 이벤트. token은 본문 조각, done은 저장된 챕터, error는 사용자에게 보일 메시지입니다. */
 export type ChapterStreamEvent =
   | { type: 'token'; text: string }
   | { type: 'done'; chapter: Chapter }
@@ -12,11 +13,13 @@ export type ChapterStreamEvent =
 /**
  * 챕터 생성 SSE 수신 (기획서 §7.2). POST 요청이라 EventSource 대신 fetch 스트림을 읽습니다.
  * 백엔드 이벤트: token {text} / done ChapterResponse / error {message}
+ * 연결: ChapterWorkspacePage.generate → 이 클래스 → ChapterController → PipelineOrchestrator → FastAPI
  */
 @Injectable({ providedIn: 'root' })
 export class ChapterStream {
   private readonly auth = inject(AuthService);
 
+  /** 챕터 생성을 시작하고 이벤트를 차례로 내보냅니다. 구독을 끊으면 요청도 취소됩니다. */
   generate(projectId: number, chapterNumber: number): Observable<ChapterStreamEvent> {
     const url = `${environment.apiBaseUrl}/projects/${projectId}/chapters/${chapterNumber}/generate`;
     return new Observable<ChapterStreamEvent>((sub) => {
@@ -31,6 +34,7 @@ export class ChapterStream {
           },
           signal: ctrl.signal,
         });
+        // 인터셉터를 거치지 않으므로 토큰 갱신과 재시도도 여기서 한 번 합니다.
         if (res.status === 401 && this.auth.hasRefresh()) {
           try {
             await firstValueFrom(this.auth.refreshSession());
@@ -53,12 +57,14 @@ export class ChapterStream {
           sub.complete();
           return;
         }
+        // 스트림이 시작되기 전의 실패(상태 충돌 등)는 ProblemDetail의 detail을 보여 줍니다.
         if (!res.ok || !res.body) {
           const body = await res.json().catch(() => null);
           sub.next({ type: 'error', message: body?.detail ?? `요청에 실패했습니다 (${res.status})` });
           sub.complete();
           return;
         }
+        // 네트워크 조각은 이벤트 중간에서 잘릴 수 있어, 빈 줄로 끝난 블록만 처리하고 나머지는 다음 조각과 잇습니다.
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffer = '';
         for (;;) {
@@ -80,11 +86,13 @@ export class ChapterStream {
         }
         console.warn(e);
       });
+      // 구독 해제(중단 버튼, 화면 이동) 시 연결을 끊습니다.
       return () => ctrl.abort();
     });
   }
 }
 
+/** SSE 블록 하나(event·data 줄)를 화면용 이벤트로 바꿉니다. 모르는 이벤트는 버립니다. */
 function parseBlock(block: string): ChapterStreamEvent | null {
   let event = 'message';
   const data: string[] = [];

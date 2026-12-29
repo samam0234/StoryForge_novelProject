@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+/** 컨트롤러 앞에서 실행할 인터셉터 등록. 순서: 계정 상태(AccountGuard) → 프로젝트 권한(Ownership) */
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 

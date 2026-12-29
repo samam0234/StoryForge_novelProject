@@ -14,6 +14,7 @@ import java.util.List;
 /**
  * 게시된 작품. 프로젝트와 독립된 스냅샷이라 프로젝트를 지워도 남습니다.
  * 카운터는 리포지토리의 증감 쿼리로만 바꾸므로, 다른 필드 저장이 덮어쓰지 않게 변경된 컬럼만 UPDATE합니다.
+ * 연결: 게시·수정은 WorkService, 패키지는 PackageService, Clone은 CloneService, 숨김은 ModerationService. 본문은 WorkChapter에 있습니다.
  */
 @Entity
 @Table(name = "work")
@@ -23,6 +24,7 @@ public class Work {
     /** 롱품, 숏품, 패키지포지 */
     public enum Kind { LONG, SHORT, PACKAGE }
 
+    /** PUBLIC: 게시판 공개, UNLISTED: 링크로만 열람, PRIVATE: 작가만 */
     public enum Visibility { PUBLIC, UNLISTED, PRIVATE }
 
     /** OPEN: 세계관·플롯·전체 / WORLD_ONLY: 세계관만 / CLOSED: 불가 */
@@ -80,9 +82,11 @@ public class Work {
     @Column(columnDefinition = "text")
     private String worldNote;
 
+    /** 게시·동기화할 때 복사한 Story Bible. Clone과 패키지 검사에 씁니다. */
     @JdbcTypeCode(SqlTypes.JSON)
     private BibleSnapshot bibleSnapshot;
 
+    /** 게시·동기화할 때 복사한 Outline */
     @JdbcTypeCode(SqlTypes.JSON)
     private List<OutlineChapter> outlineSnapshot;
 
@@ -134,6 +138,7 @@ public class Work {
         this.updatedAt = this.publishedAt;
     }
 
+    /** 원본 프로젝트와 Clone 출처 작품을 연결합니다. */
     public void linkSource(Long projectId, Long parentWorkId, String parentTitle) {
         this.projectId = projectId;
         this.parentWorkId = parentWorkId;
@@ -152,17 +157,20 @@ public class Work {
         this.updatedAt = Instant.now();
     }
 
+    /** 패키지 종류와 공용 세계관 노트 (PACKAGE만) */
     public void updatePackage(PackageType packageType, String worldNote) {
         this.packageType = packageType;
         this.worldNote = worldNote;
         this.updatedAt = Instant.now();
     }
 
+    /** 프로젝트의 Bible과 Outline을 게시본에 복사합니다. */
     public void applySnapshot(BibleSnapshot bible, List<OutlineChapter> outline) {
         this.bibleSnapshot = bible;
         this.outlineSnapshot = outline;
     }
 
+    /** 카드에 보일 챕터 수와 글자 수. 패키지는 구성 작품 수와 합계입니다. */
     public void applyCounts(int chapterCount, int charCount) {
         this.chapterCount = chapterCount;
         this.charCount = charCount;

@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
+/** 댓글 저장소. 사용: EngagementService, ModerationService, ProfileService, AchievementService */
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     @EntityGraph(attributePaths = "author")
@@ -20,6 +21,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     @Query("select c from Comment c where c.id = :id")
     Optional<Comment> findWithAuthor(@Param("id") Long id);
 
+    /** 숨기지 않은 댓글 수. 작품 카드의 댓글 수로 저장합니다. */
     int countByWorkIdAndHiddenAtIsNull(Long workId);
 
     int countByPostIdAndHiddenAtIsNull(Long postId);

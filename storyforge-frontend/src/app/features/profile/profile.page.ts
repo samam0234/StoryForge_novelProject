@@ -17,7 +17,10 @@ import { WorkCardComponent } from '../../shared/components/work-card/work-card.c
 import { AuthService } from '../../core/auth/auth.service';
 import { ReportDialog, ReportDialogData } from '../moderation/report.dialog';
 
-/** 유저 프로필: 작품, 활동 잔디와 내역, 업적 */
+/**
+ * 유저 프로필: 작품, 활동 잔디와 내역, 업적
+ * 연결: /users/:userId → 이 화면 → CommunityApi → UserController(프로필·활동·업적), ModerationController(차단)
+ */
 @Component({
   selector: 'sf-profile-page',
   imports: [
@@ -397,6 +400,7 @@ export class ProfilePage {
     });
   }
 
+  /** 차단하거나 해제합니다. 차단하면 그 사람의 글과 댓글이 보이지 않습니다. */
   protected toggleBlock(): void {
     const p = this.profile();
     if (!p) return;
@@ -416,6 +420,7 @@ export class ProfilePage {
     this.dialog.open(ReportDialog, { data, maxWidth: '95vw' });
   }
 
+  /** 활동 내역을 읽습니다. 잔디에서 고른 날짜가 있으면 그날 것만 읽습니다. */
   private loadFeed(id: number): void {
     this.api.userActivity(id, { date: this.day() ?? undefined, page: this.feedPage(), size: 20 }).subscribe((r) => {
       this.feed.set(r.items);
@@ -431,6 +436,7 @@ export class ProfilePage {
     );
   }
 
+  /** ContributionHeatmapComponent에서 고른 날짜. 같은 날을 다시 누르면 전체로 돌아갑니다. */
   protected pickDay(date: string): void {
     this.day.update((d) => (d === date ? null : date));
     this.feedPage.set(0);

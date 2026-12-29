@@ -8,6 +8,7 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/** Swagger UI(/swagger-ui.html)에 보일 API 정보와 Bearer 인증 설정. 운영 프로필에서는 꺼집니다 (application-prod.yml). */
 @Configuration
 public class OpenApiConfig {
 

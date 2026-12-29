@@ -1,15 +1,18 @@
 """반복 루프가 지속되면 스트림을 중단해 추론 시간과 중복 원고 저장을 줄입니다."""
+# 연결: AiTaskOrchestrator.generate_chapter → RepetitionGuard(생성 중 감시), drop_repeated_sentences(생성 후 정리)
 import re
 from collections import Counter
 
 from app.core.ollama import LLMError
 
 
+# 챕터 하나를 생성하는 동안 나온 긴 문장의 횟수를 셉니다. 생성할 때마다 새로 만듭니다.
 class RepetitionGuard:
     def __init__(self) -> None:
         self.pending = ""
         self.sentences: Counter[str] = Counter()
 
+    # 조각을 이어 붙여 완성된 문장만 셉니다. 공백을 뺀 40자 미만 문장은 자연스러운 반복일 수 있어 넘어갑니다.
     def feed(self, chunk: str) -> None:
         self.pending += chunk
         pieces = re.split(r"(?<=[.!?。])\s+|\n+", self.pending)

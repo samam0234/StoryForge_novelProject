@@ -6,11 +6,13 @@ import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 
+/** 프로젝트 API의 요청·응답. 사용: ProjectController, ProjectService */
 public final class ProjectDtos {
 
     private ProjectDtos() {
     }
 
+    /** POST /api/v1/projects */
     public record CreateProjectRequest(
             @NotBlank @Size(max = 200) String title,
             @Size(max = 100) String genre,
@@ -27,6 +29,7 @@ public final class ProjectDtos {
             @NotBlank @Pattern(regexp = "md|txt|docx|pdf|html|epub|odt|rtf") String exportFormat) {
     }
 
+    /** 프로젝트 카드 정보. role은 OWNER 또는 COLLABORATOR입니다. */
     public record ProjectResponse(
             Long id, String title, String genre, ProjectStatus status,
             String model, String defaultTone, String exportFormat,

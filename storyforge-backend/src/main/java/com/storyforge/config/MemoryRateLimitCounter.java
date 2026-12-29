@@ -3,7 +3,10 @@ package com.storyforge.config;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** 단위 테스트용 메모리 창. 운영 필터는 PostgreSQL 창을 씁니다. */
+/**
+ * 단위 테스트용 메모리 창. 운영 필터는 PostgreSQL 창을 씁니다.
+ * RateLimitFilter의 4인자 생성자가 기본값으로 쓰며, RateLimitFilterTest가 이 경로로 검증합니다.
+ */
 public class MemoryRateLimitCounter implements RateLimitCounter {
 
     private static final long WINDOW_MILLIS = 60_000;
@@ -14,6 +17,7 @@ public class MemoryRateLimitCounter implements RateLimitCounter {
 
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
+    /** 키마다 1분 창을 하나 두고 셉니다. 키가 너무 많아지면 지난 창을 비웁니다. */
     @Override
     public boolean tryAcquire(String key, int limit, long nowMillis) {
         if (windows.size() > MAX_TRACKED_KEYS) {

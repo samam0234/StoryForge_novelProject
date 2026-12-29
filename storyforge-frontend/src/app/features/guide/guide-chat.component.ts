@@ -23,6 +23,7 @@ const SHORTCUTS = ['/도움말', '/상태', '/게시', '/클론', '/패키지', 
 /**
  * AI 가이드챗. 명령어를 입력하면 안내하고, 버튼으로 해당 화면이나 Codicomperchat으로 이동합니다.
  * 답변은 글자로만 보여 주고, 이동 버튼은 서버가 준 목록만 씁니다. 대화는 저장하지 않습니다.
+ * 연결: ShellComponent의 상단 버튼 → 이 패널 → LiveChannel(웹소켓), 안 되면 CommunityApi.guide(HTTP) → GuideService
  */
 @Component({
   selector: 'sf-guide-chat',
@@ -146,6 +147,7 @@ export class GuideChatComponent {
   private readonly injector = inject(Injector);
   private readonly log = viewChild.required<ElementRef<HTMLElement>>('log');
 
+  // 닫기를 누르면 ShellComponent가 패널을 없앱니다.
   readonly closed = output<void>();
 
   protected readonly shortcuts = SHORTCUTS;
@@ -164,6 +166,7 @@ export class GuideChatComponent {
     void this.deliver(message);
   }
 
+  /** 웹소켓이 바로 열리지 않거나 답을 받지 못하면 같은 질문을 HTTP로 다시 보냅니다. */
   private async deliver(message: string): Promise<void> {
     const opened = await this.live.whenOpen(700);
     if (!opened) {
@@ -192,6 +195,7 @@ export class GuideChatComponent {
     });
   }
 
+  /** 앱 안 경로는 바로 이동하고, 외부 주소는 http(s)만 확인을 받은 뒤 새 창으로 엽니다. */
   protected act(a: GuideAction): void {
     if (a.kind === 'route') {
       if (a.target.startsWith('/')) this.router.navigateByUrl(a.target);
@@ -202,6 +206,7 @@ export class GuideChatComponent {
     }
   }
 
+  /** 메시지를 추가하고, 화면에 그려진 뒤 맨 아래로 스크롤합니다. */
   private push(m: Message): void {
     this.messages.update((list) => [...list, m]);
     afterNextRender(

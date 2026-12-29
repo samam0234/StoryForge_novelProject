@@ -7,8 +7,10 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
+/** 패키지 구성 저장소. 사용: PackageService, PackageContinuityService, WorkService */
 public interface PackageItemRepository extends JpaRepository<PackageItem, Long> {
 
+    /** 구성 작품과 작가까지 독서 순서대로 읽습니다. */
     @Query("select i from PackageItem i join fetch i.member m join fetch m.author where i.packageWorkId = :packageId order by i.position, i.id")
     List<PackageItem> findWithMembers(@Param("packageId") Long packageId);
 
@@ -16,6 +18,7 @@ public interface PackageItemRepository extends JpaRepository<PackageItem, Long> 
 
     boolean existsByPackageWorkIdAndMemberId(Long packageWorkId, Long memberId);
 
+    /** 내 작품에 들어온 편입 요청 */
     @Query("select i from PackageItem i join fetch i.member m where m.author.id = :authorId and i.status = com.storyforge.domain.community.PackageItem$Status.PENDING order by i.createdAt")
     List<PackageItem> findPendingFor(@Param("authorId") Long authorId);
 

@@ -23,6 +23,7 @@ type Sort = 'recent' | 'title' | 'progress';
 /**
  * 내 프로젝트 (기획서 §9.6 1번). 게시판이 "읽을 작품"을 찾는 곳이라면 여기는 "쓰고 있는 작업실"입니다.
  * 다음에 할 일, 파이프라인 진행, 수동·에이전트 비율, 게시 여부, Clone 출처를 보여 줍니다.
+ * 연결: /projects → 이 화면 → StoryforgeApi → ProjectController. 카드의 다음 할 일은 nextStep이 정합니다.
  */
 @Component({
   selector: 'sf-dashboard-page',
@@ -317,6 +318,7 @@ export class DashboardPage {
   protected readonly query = signal('');
   protected readonly sort = signal<Sort>('recent');
 
+  // 상단 숫자와 비율은 모두 받아 온 목록에서 계산합니다. 추가 요청은 없습니다.
   protected readonly counts = computed(() => {
     const list = this.projects();
     return {
@@ -337,6 +339,7 @@ export class DashboardPage {
     return manual + agent ? Math.round((manual / (manual + agent)) * 100) : 0;
   });
 
+  // 검색어 → 상태 필터 → 정렬 순서로 적용한 목록
   protected readonly visible = computed(() => {
     const q = this.query().trim().toLowerCase();
     const filtered = this.projects().filter((p) => {
@@ -376,6 +379,7 @@ export class DashboardPage {
     return labelOf(CLONE_MODES, mode as CloneMode | null);
   }
 
+  /** 직접 쓴 글자와 AI가 쓴 글자의 비율 */
   protected ratioLabel(p: Project): string {
     const total = p.manualChars + p.agentChars;
     if (!total) return '아직 변경 글자가 없습니다';
@@ -394,6 +398,7 @@ export class DashboardPage {
     return (40 * stageIndex(p.status)) / (PIPELINE_STAGES.length - 3);
   }
 
+  /** ProjectCreateDialog의 결과로 프로젝트를 만들고 바로 작업 화면으로 갑니다. */
   protected openCreate(): void {
     this.dialog
       .open(ProjectCreateDialog, { width: '480px' })

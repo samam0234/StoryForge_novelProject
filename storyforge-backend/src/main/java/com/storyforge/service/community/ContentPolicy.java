@@ -8,7 +8,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** 운영자가 넣은 표현이 글에 있으면 거절합니다. 목록이 비어 있으면 검사하지 않습니다. */
+/**
+ * 운영자가 넣은 표현이 글에 있으면 거절합니다. 목록이 비어 있으면 검사하지 않습니다.
+ * 사용: WorkService, PostService, EngagementService, ProfileService. 목록은 CONTENT_BLOCKLIST 환경 변수입니다.
+ */
 @Component
 public class ContentPolicy {
 
@@ -21,6 +24,7 @@ public class ContentPolicy {
                 .toList();
     }
 
+    /** 여러 글을 한 번에 검사합니다. 하나라도 걸리면 409입니다. */
     public void check(String... texts) {
         if (terms.isEmpty()) {
             return;

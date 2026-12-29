@@ -17,7 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
-/** 유저 프로필과 계정 설정. 공개 프로필에는 이메일을 넣지 않습니다. */
+/**
+ * 유저 프로필과 계정 설정. 공개 프로필에는 이메일을 넣지 않습니다.
+ * 연결: UserController → 이 클래스 → AppUserRepository, RefreshTokenService(비밀번호 변경), AchievementService(업적 수)
+ */
 @Service
 @Transactional(readOnly = true)
 public class ProfileService {
@@ -51,6 +54,7 @@ public class ProfileService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /** 공개 프로필과 통계. 보는 사람이 차단했는지도 함께 알려 줍니다. */
     public Profile profile(Long userId, Long viewerId) {
         AppUser user = load(userId);
         ProfileStats stats = new ProfileStats(works.countByAuthorIdAndVisibilityAndHiddenAtIsNull(userId, Work.Visibility.PUBLIC),
@@ -61,10 +65,12 @@ public class ProfileService {
                 viewerId != null && blocks.existsByBlockerIdAndBlockedId(viewerId, userId), user.isSuspended(), stats);
     }
 
+    /** 없는 사용자의 하위 목록 요청을 404로 막습니다. */
     public void requireExists(Long userId) {
         load(userId);
     }
 
+    /** 표시 이름·소개·웹사이트·색상 수정 */
     @Transactional
     public UserResponse update(Long userId, UpdateProfileRequest request) {
         contentPolicy.check(request.displayName(), request.bio());
@@ -82,6 +88,7 @@ public class ProfileService {
         return policy.view(user);
     }
 
+    /** 현재 비밀번호를 확인한 뒤 바꾸고, 모든 갱신 토큰을 폐기합니다. */
     @Transactional
     public void changePassword(Long userId, ChangePasswordRequest request) {
         AppUser user = load(userId);

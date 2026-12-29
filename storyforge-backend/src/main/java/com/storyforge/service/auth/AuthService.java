@@ -18,6 +18,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Objects;
 
+/**
+ * 가입, 로그인, 토큰 갱신, 로그아웃.
+ * 연결: AuthController → 이 클래스 → AppUserRepository(계정), TokenService(발급), RefreshTokenService(갱신·폐기)
+ */
 @Service
 @Transactional(readOnly = true)
 public class AuthService {
@@ -39,6 +43,7 @@ public class AuthService {
         this.refreshTokens = refreshTokens;
     }
 
+    /** 중복 이메일을 확인하고 계정을 만든 뒤 바로 토큰을 발급합니다. */
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         String email = normalizeEmail(request.email());
@@ -53,6 +58,7 @@ public class AuthService {
         return tokens.issue(Objects.requireNonNull(users.save(user)));
     }
 
+    /** 이메일과 비밀번호 중 무엇이 틀렸는지 구분하지 않고 답합니다. */
     @Transactional
     public AuthResponse login(LoginRequest request) {
         AppUser user = users.findByEmail(normalizeEmail(request.email()))
@@ -64,22 +70,26 @@ public class AuthService {
         return tokens.issue(user);
     }
 
+    /** 갱신 토큰을 한 번 쓰고 새 토큰 쌍으로 바꿉니다. */
     @Transactional
     public AuthResponse refresh(String refreshToken) {
         return tokens.issue(refreshTokens.consume(refreshToken));
     }
 
+    /** 갱신 토큰만 폐기합니다. 액세스 토큰은 만료될 때까지 유효합니다. */
     @Transactional
     public void logout(String refreshToken) {
         refreshTokens.revoke(refreshToken);
     }
 
+    /** 내 정보 조회 */
     public UserResponse me(Long userId) {
         return users.findById(Objects.requireNonNull(userId))
                 .map(policy::view)
                 .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
     }
 
+    /** 저장과 조회를 소문자로 통일합니다. */
     private static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }

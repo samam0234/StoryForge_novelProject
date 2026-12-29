@@ -23,6 +23,7 @@ import java.util.zip.ZipOutputStream;
 /**
  * 외부 라이브러리 없이 만드는 형식: TXT, HTML, RTF, EPUB, ODT.
  * 본문은 모두 블록에서 만들고 글자를 이스케이프하므로, 원고에 적힌 HTML이 그대로 실행되지 않습니다.
+ * 호출: ExportService.render. 입력은 ManuscriptBlocks가 만든 블록입니다.
  */
 final class ManuscriptWriters {
 
@@ -35,6 +36,7 @@ final class ManuscriptWriters {
 
     // ───────────── TXT ─────────────
 
+    /** 서식 없는 텍스트. Windows 메모장에 맞춰 CRLF로 줄을 바꿉니다. */
     static byte[] txt(List<Block> blocks) {
         StringBuilder out = new StringBuilder();
         for (Block b : blocks) {
@@ -44,7 +46,7 @@ final class ManuscriptWriters {
                 case CHAPTER_HEADING -> out.append("\r\n\r\n").append(line).append("\r\n\r\n");
                 case BULLET -> out.append("- ").append(line).append("\r\n");
                 case QUOTE -> out.append("  ").append(line).append("\r\n\r\n");
-                case HEADING, PARAGRAPH -> out.append(line).append("\r\n\r\n");
+                case HEADING, PARAGRAPH, SCENE_BREAK -> out.append(line).append("\r\n\r\n");
             }
         }
         return out.toString().getBytes(StandardCharsets.UTF_8);
@@ -52,6 +54,7 @@ final class ManuscriptWriters {
 
     // ───────────── HTML ─────────────
 
+    /** 스타일을 포함한 HTML 한 파일 */
     static byte[] html(String title, String author, List<Block> blocks) {
         StringBuilder out = new StringBuilder("""
                 <!doctype html>
@@ -94,6 +97,7 @@ final class ManuscriptWriters {
                     }
                     out.append("<li>").append(htmlSpans(b)).append("</li>\n");
                 }
+                case SCENE_BREAK -> out.append("<hr/>\n");
                 case PARAGRAPH -> out.append("<p>").append(htmlSpans(b)).append("</p>\n");
             }
         }
@@ -103,6 +107,7 @@ final class ManuscriptWriters {
         return out.append("</body>\n</html>\n").toString().getBytes(StandardCharsets.UTF_8);
     }
 
+    /** 글자를 이스케이프하고 굵게·기울임 태그를 씌웁니다. EPUB도 함께 씁니다. */
     private static String htmlSpans(Block b) {
         StringBuilder out = new StringBuilder();
         for (Span s : b.spans()) {
@@ -142,6 +147,7 @@ final class ManuscriptWriters {
 
     // ───────────── RTF ─────────────
 
+    /** 워드프로세서용 RTF */
     static byte[] rtf(List<Block> blocks) {
         StringBuilder out = new StringBuilder("{\\rtf1\\ansi\\ansicpg949\\deff0\\uc1{\\fonttbl{\\f0\\fnil\\fcharset129 Malgun Gothic;}}\\f0\\fs22\n");
         for (Block b : blocks) {
@@ -151,6 +157,7 @@ final class ManuscriptWriters {
                 case HEADING -> out.append("\\pard\\b\\fs26 ").append(rtfSpans(b)).append("\\b0\\fs22\\par\n");
                 case QUOTE -> out.append("\\pard\\li480 ").append(rtfSpans(b)).append("\\par\n");
                 case BULLET -> out.append("\\pard\\li360 \\u8226? ").append(rtfSpans(b)).append("\\par\n");
+                case SCENE_BREAK -> out.append("\\pard\\qc\\sa160 ").append(rtfSpans(b)).append("\\par\n");
                 case PARAGRAPH -> out.append("\\pard\\sa160 ").append(rtfSpans(b)).append("\\par\n");
             }
         }
@@ -158,6 +165,7 @@ final class ManuscriptWriters {
         return out.append("}").toString().getBytes(StandardCharsets.US_ASCII);
     }
 
+    /** 한글을 RTF 유니코드 표기로 바꾸고 제어 문자를 이스케이프합니다. */
     private static String rtfSpans(Block b) {
         StringBuilder out = new StringBuilder();
         for (Span s : b.spans()) {
@@ -196,6 +204,7 @@ final class ManuscriptWriters {
     private record EpubChapter(String heading, List<Block> blocks) {
     }
 
+    /** 전자책. 블록을 챕터별 파일로 나누고 목차(nav)와 목록(content.opf)을 만듭니다. */
     static byte[] epub(String title, String author, List<Block> blocks) {
         List<EpubChapter> chapters = new ArrayList<>();
         for (Block b : blocks) {
@@ -249,11 +258,12 @@ final class ManuscriptWriters {
                   <spine>
                 %s  </spine>
                 </package>
-                """.formatted(id, xml(title), author == null ? "" : "<dc:creator>" + xml(author) + "</dc:creator>",
+                """.formatted(id, xml(title), author == null || author.isBlank() ? "" : "<dc:creator>" + xml(author) + "</dc:creator>",
                 modified, manifest, spine));
         return zip("application/epub+zip", files);
     }
 
+    /** EPUB 챕터 한 파일의 틀 */
     private static String xhtml(String title, String body) {
         return """
                 <?xml version="1.0" encoding="UTF-8"?>
@@ -266,6 +276,7 @@ final class ManuscriptWriters {
                 """.formatted(xml(title), body);
     }
 
+    /** 챕터 본문을 XHTML로 바꿉니다. */
     private static String epubBody(List<Block> blocks) {
         StringBuilder out = new StringBuilder();
         boolean inList = false;
@@ -284,6 +295,7 @@ final class ManuscriptWriters {
                     }
                     out.append("<li>").append(htmlSpans(b)).append("</li>\n");
                 }
+                case SCENE_BREAK -> out.append("<hr/>\n");
                 default -> out.append("<p>").append(htmlSpans(b)).append("</p>\n");
             }
         }
@@ -295,6 +307,7 @@ final class ManuscriptWriters {
 
     // ───────────── ODT ─────────────
 
+    /** LibreOffice용 ODT. 스타일은 content.xml 안에 함께 넣습니다. */
     static byte[] odt(List<Block> blocks) {
         StringBuilder body = new StringBuilder();
         for (Block b : blocks) {
@@ -304,6 +317,7 @@ final class ManuscriptWriters {
                 case HEADING -> "SfHeading";
                 case QUOTE -> "SfQuote";
                 case BULLET -> "SfBullet";
+                case SCENE_BREAK -> "SfSceneBreak";
                 case PARAGRAPH -> "SfBody";
             };
             String prefix = b.kind() == Kind.BULLET ? "• " : "";
@@ -324,6 +338,7 @@ final class ManuscriptWriters {
                   <style:style style:name="SfBody" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0.3cm"/></style:style>
                   <style:style style:name="SfQuote" style:family="paragraph"><style:paragraph-properties fo:margin-left="0.8cm" fo:margin-bottom="0.3cm"/></style:style>
                   <style:style style:name="SfBullet" style:family="paragraph"><style:paragraph-properties fo:margin-left="0.6cm"/></style:style>
+                  <style:style style:name="SfSceneBreak" style:family="paragraph"><style:paragraph-properties fo:text-align="center" fo:margin-bottom="0.3cm"/></style:style>
                   <style:style style:name="SfBold" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>
                   <style:style style:name="SfItalic" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
                   <style:style style:name="SfBoldItalic" style:family="text"><style:text-properties fo:font-weight="bold" fo:font-style="italic"/></style:style>
@@ -344,6 +359,7 @@ final class ManuscriptWriters {
         return zip("application/vnd.oasis.opendocument.text", files);
     }
 
+    /** 굵게·기울임을 ODT 글자 스타일로 바꿉니다. */
     private static String odtSpans(Block b) {
         StringBuilder out = new StringBuilder();
         for (Span s : b.spans()) {

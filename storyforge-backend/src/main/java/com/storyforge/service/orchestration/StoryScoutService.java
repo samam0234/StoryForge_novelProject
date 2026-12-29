@@ -23,6 +23,7 @@ import java.util.Map;
 /**
  * 로그인한 사용자의 프로젝트로 다음 장면 개척 요청을 만듭니다.
  * 전송은 브라우저 세션의 AI 웹소켓이 맡고, 상태 머신은 옮기지 않습니다.
+ * 연결: LiveSessionHandler(op=scout) → payload → AiLiveClient → FastAPI story_scout
  */
 @Service
 public class StoryScoutService {
@@ -44,6 +45,7 @@ public class StoryScoutService {
         this.json = json;
     }
 
+    /** 웹소켓은 OwnershipInterceptor를 거치지 않으므로 여기서 권한을 확인하고 요청 JSON을 만듭니다. */
     public String payload(Long userId, Long projectId, String messageId) {
         Project project = projects.findById(projectId)
                 .orElseThrow(() -> new NotFoundException("프로젝트를 찾을 수 없습니다."));
@@ -81,6 +83,7 @@ public class StoryScoutService {
         }
     }
 
+    /** 비어 있는 목록을 빈 배열로 맞춰 FastAPI 스키마 검증을 통과하게 합니다. */
     private static OutlineChapter normalized(OutlineChapter chapter) {
         return new OutlineChapter(chapter.order(), chapter.title(),
                 chapter.beats() == null ? List.of() : chapter.beats(),
@@ -89,6 +92,7 @@ public class StoryScoutService {
                 chapter.continuityPoints() == null ? List.of() : chapter.continuityPoints());
     }
 
+    /** 마지막으로 승인한 챕터의 끝 1,200자 */
     private static String ending(String content) {
         if (content == null || content.isBlank()) {
             return null;

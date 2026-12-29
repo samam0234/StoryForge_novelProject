@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
-/** 이슈 게시판의 달성 축하 (예: 하루 만에 추천 100개) */
+/**
+ * 이슈 게시판의 달성 축하 (예: 하루 만에 추천 100개)
+ * 엔티티 생성자 대신 IssueEventRepository.reach의 INSERT로만 만듭니다. 사용: IssueService
+ */
 @Entity
 @Table(name = "issue_event")
 public class IssueEvent {

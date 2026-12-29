@@ -17,6 +17,7 @@ import java.time.Instant;
 /**
  * 알림. 호출한 쪽 트랜잭션에 묶이므로 원래 작업이 실패하면 알림도 남지 않습니다.
  * 내 행동은 나에게 알리지 않고, 내가 차단한 사람의 행동도 알리지 않습니다. 본문은 넣지 않습니다.
+ * 연결: 커뮤니티·공동 창작·운영 서비스가 notify·send로 만들고, NotificationController가 조회합니다.
  */
 @Service
 @Transactional(readOnly = true)
@@ -49,6 +50,7 @@ public class NotificationService {
         notifications.save(new Notification(userId, type, text, link));
     }
 
+    /** 내 알림 (최신순) */
     public PageResponse<NotificationView> list(Long userId, int page, int size) {
         Page<Notification> result = notifications.findByUserIdOrderByCreatedAtDescIdDesc(userId,
                 PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 50)));
@@ -56,10 +58,12 @@ public class NotificationService {
                 result.getTotalElements(), result.getNumber(), result.getSize());
     }
 
+    /** 읽지 않은 알림 수 */
     public UnreadCount unread(Long userId) {
         return new UnreadCount(notifications.countByUserIdAndReadAtIsNull(userId));
     }
 
+    /** 한 건 읽음 처리. 남의 알림이면 404입니다. */
     @Transactional
     public NotificationView read(Long id, Long userId) {
         Notification n = notifications.findByIdAndUserId(id, userId)
@@ -68,6 +72,7 @@ public class NotificationService {
         return NotificationView.from(n);
     }
 
+    /** 모두 읽음 처리 */
     @Transactional
     public void readAll(Long userId) {
         notifications.readAll(userId, Instant.now());

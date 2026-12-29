@@ -24,7 +24,11 @@ import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Objects;
 
-/** 메일 토큰은 원문을 저장하지 않으며 사용자 행 잠금으로 재발급·소비를 직렬화합니다. */
+/**
+ * 메일 토큰은 원문을 저장하지 않으며 사용자 행 잠금으로 재발급·소비를 직렬화합니다.
+ * 연결: AccountMailController → 이 클래스 → account_mail_token 테이블(V12), JavaMailSender(SMTP)
+ * 흐름: 발급(issue) → 메일의 링크 → 프론트 /account-mail → 소비(consume)
+ */
 @Service
 public class AccountMailService {
     @jakarta.persistence.PersistenceContext
@@ -39,6 +43,7 @@ public class AccountMailService {
     private final RefreshTokenService refreshTokens;
     private final SecureRandom random = new SecureRandom();
 
+    /** 메일을 켠 경우 발신 주소와 링크 출처가 안전한지 시작할 때 검사합니다. */
     public AccountMailService(JdbcTemplate jdbc, AppUserRepository users, PasswordEncoder encoder, JavaMailSender mail,
             RefreshTokenService refreshTokens,
             @Value("${storyforge.mail.enabled:false}") boolean enabled,
@@ -61,18 +66,21 @@ public class AccountMailService {
 
     public boolean enabled() { return enabled; }
 
+    /** 가입된 이메일일 때만 재설정 메일을 보냅니다. 없는 이메일도 오류를 내지 않습니다. */
     @Transactional
     public void requestReset(String email) {
         requireEnabled();
         users.findByEmail(email.trim().toLowerCase(Locale.ROOT)).ifPresent(u -> issue(u.getId(), "reset"));
     }
 
+    /** 로그인한 사용자에게 인증 메일을 보냅니다. */
     @Transactional
     public void requestVerification(Long id) {
         requireEnabled();
         issue(id, "verify");
     }
 
+    /** 사용자 행을 잠그고 최신 값을 다시 읽습니다. */
     private AppUser lock(Long id) {
         jdbc.queryForList("select id from app_user where id = ? for update", id);
         AppUser user = users.findById(id).orElseThrow(() -> new InvalidStateException("유효하지 않은 요청입니다."));
@@ -80,12 +88,14 @@ public class AccountMailService {
         return user;
     }
 
+    /** 토큰을 만들어 해시만 저장하고 메일을 보냅니다. purpose는 verify 또는 reset입니다. */
     private void issue(Long id, String purpose) {
         AppUser user = lock(id);
         if (user.isSuspended() || (purpose.equals("verify") && user.isEmailVerified())) return;
         Instant now = Instant.now();
         int recent = Objects.requireNonNull(jdbc.queryForObject("select count(*) from account_mail_token where user_id = ? and purpose = ? and created_at > ?",
                 Integer.class, id, purpose, Timestamp.from(now.minusSeconds(60))));
+        // 1분 안에 다시 요청하면 새로 보내지 않습니다.
         if (recent > 0) return;
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
@@ -114,6 +124,10 @@ public class AccountMailService {
         }
     }
 
+    /**
+     * 메일 링크의 토큰을 확인하고 한 번만 씁니다.
+     * reset은 비밀번호를 바꾸고 갱신 토큰을 모두 폐기하며, verify는 이메일 인증을 기록합니다.
+     */
     @Transactional
     public void consume(String token, String purpose, String password) {
         requireEnabled();
@@ -143,6 +157,7 @@ public class AccountMailService {
 
     private static InvalidStateException invalid() { return new InvalidStateException("만료되었거나 이미 사용한 링크입니다. 다시 요청하세요."); }
 
+    /** DB에는 토큰 원문 대신 SHA-256 해시를 저장합니다. */
     private static String hash(String token) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));

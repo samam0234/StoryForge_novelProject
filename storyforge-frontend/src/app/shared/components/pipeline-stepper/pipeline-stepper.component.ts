@@ -2,7 +2,10 @@ import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { PIPELINE_STAGES, ProjectStatus, stageIndex } from '../../../core/models/models';
 
-/** 현재 파이프라인 단계를 항상 보여줍니다 (기획서 §9.1 단계적 진행 가시화). */
+/**
+ * 현재 파이프라인 단계를 항상 보여줍니다 (기획서 §9.1 단계적 진행 가시화).
+ * 연결: ProjectShellPage(ProjectContext의 상태) → 이 컴포넌트. 단계 목록은 models.ts의 PIPELINE_STAGES입니다.
+ */
 @Component({
   selector: 'sf-pipeline-stepper',
   imports: [MatIconModule],

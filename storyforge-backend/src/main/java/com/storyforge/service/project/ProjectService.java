@@ -29,6 +29,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * 프로젝트 생성, 목록, 설정, 진행 상태.
+ * 연결: ProjectController → 이 클래스. load는 다른 서비스가 프로젝트를 읽는 공통 입구입니다.
+ */
 @Service
 @Transactional(readOnly = true)
 public class ProjectService {
@@ -57,6 +61,7 @@ public class ProjectService {
         this.access = access;
     }
 
+    /** 새 프로젝트를 BIBLE_DRAFT로 만들고 활동을 남깁니다. */
     @Transactional
     public ProjectResponse create(CreateProjectRequest request, Long ownerId) {
         Project project = projects.save(new Project(request.title().trim(), request.genre(), ownerId, request.form()));
@@ -65,6 +70,7 @@ public class ProjectService {
         return toResponse(project, "OWNER");
     }
 
+    /** 내 프로젝트와 수락한 공동 창작 프로젝트를 최근 수정순으로 합칩니다. */
     public List<ProjectResponse> list(Long ownerId) {
         List<Project> mine = new ArrayList<>(projects.findByOwnerIdOrderByUpdatedAtDesc(ownerId));
         List<Long> sharedIds = collaborators.findByUserIdOrderByCreatedAtDesc(ownerId).stream()
@@ -75,6 +81,7 @@ public class ProjectService {
             mine.addAll(projects.findAllById(sharedIds));
         }
         mine.sort((a, b) -> b.getUpdatedAt().compareTo(a.getUpdatedAt()));
+        // 프로젝트별 글자 수: [0] 수동, [1] 에이전트
         Map<Long, long[]> chars = new HashMap<>();
         if (!mine.isEmpty()) {
             for (ActivityEventRepository.ProjectChars c : events.charsByProject(mine.stream().map(item -> item.getId()).toList())) {
@@ -88,12 +95,14 @@ public class ProjectService {
         }).toList();
     }
 
+    /** 한 건 조회. 열람 권한은 OwnershipInterceptor가 먼저 확인합니다. */
     public ProjectResponse get(Long id, Long viewerId) {
         Project project = load(id);
         String role = access.isOwner(id, viewerId) ? "OWNER" : "COLLABORATOR";
         return toResponse(project, role);
     }
 
+    /** 다음 챕터 번호는 생성할 수 있는 단계일 때만 넣습니다. */
     public ProjectStatusResponse status(Long id) {
         Project project = load(id);
         int total = totalChapters(id);
@@ -104,6 +113,7 @@ public class ProjectService {
         return new ProjectStatusResponse(id, project.getStatus(), total, confirmed, next);
     }
 
+    /** 프로젝트 설정 변경 (주인만) */
     @Transactional
     public ProjectResponse update(Long id, UpdateProjectRequest request) {
         Project project = load(id);
@@ -113,6 +123,7 @@ public class ProjectService {
         return toResponse(project, "OWNER");
     }
 
+    /** 프로젝트 삭제 (주인만). Bible·Outline·챕터는 DB의 CASCADE로 함께 지워집니다. */
     @Transactional
     public void delete(Long id) {
         Project project = load(id);
@@ -120,6 +131,7 @@ public class ProjectService {
         projects.delete(Objects.requireNonNull(project));
     }
 
+    /** 권한은 확인하지 않습니다. 없으면 404입니다. */
     public Project load(Long id) {
         return projects.findById(Objects.requireNonNull(id)).orElseThrow(() -> new NotFoundException("프로젝트를 찾을 수 없습니다: " + id));
     }
@@ -128,6 +140,7 @@ public class ProjectService {
         return outlines.findByProjectId(projectId).map(o -> o.getChapters().size()).orElse(0);
     }
 
+    /** 공동 창작자가 주인 전용 작업을 하면 409입니다. */
     private void requireOwner(Project project) {
         if (!access.isOwner(project.getId(), currentUser.id())) {
             throw new InvalidStateException("이 작업은 작품 주인만 할 수 있습니다.");
@@ -156,6 +169,7 @@ public class ProjectService {
                 p.getCreatedAt(), p.getUpdatedAt(), role, p.getCoverUrl());
     }
 
+    /** 표지 주소 검사. 올린 이미지(/api/v1/media/)와 http(s) 주소만 허용합니다. */
     public static String httpUrl(String url) {
         if (url == null || url.isBlank()) {
             return null;

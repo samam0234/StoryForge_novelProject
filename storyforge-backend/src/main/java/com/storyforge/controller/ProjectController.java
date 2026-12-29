@@ -18,6 +18,10 @@ import org.springframework.web.bind.annotation.*;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+/**
+ * 프로젝트 목록, 설정, 진행 상태, 내보내기 API.
+ * 연결: 프론트 storyforge-api.service.ts → 이 컨트롤러 → ProjectService, ExportService
+ */
 @RestController
 @RequestMapping("/api/v1/projects")
 public class ProjectController {
@@ -32,22 +36,26 @@ public class ProjectController {
         this.currentUser = currentUser;
     }
 
+    /** 프로젝트 생성. BIBLE_DRAFT 상태로 시작합니다. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ProjectResponse create(@Valid @RequestBody CreateProjectRequest request) {
         return projectService.create(request, currentUser.id());
     }
 
+    /** 내 프로젝트와 함께 쓰는 프로젝트 목록 */
     @GetMapping
     public List<ProjectResponse> list() {
         return projectService.list(currentUser.id());
     }
 
+    /** 프로젝트 한 건 조회 */
     @GetMapping("/{projectId}")
     public ProjectResponse get(@PathVariable Long projectId) {
         return projectService.get(projectId, currentUser.id());
     }
 
+    /** 제목·장르·모델·톤·내보내기 형식 설정 (주인만) */
     @PutMapping("/{projectId}")
     public ProjectResponse update(@PathVariable Long projectId, @Valid @RequestBody UpdateProjectRequest request) {
         return projectService.update(projectId, request);
@@ -64,11 +72,13 @@ public class ProjectController {
                 .body(file.bytes());
     }
 
+    /** 파이프라인 상태와 다음에 생성할 챕터 번호 */
     @GetMapping("/{projectId}/status")
     public ProjectStatusResponse status(@PathVariable Long projectId) {
         return projectService.status(projectId);
     }
 
+    /** 프로젝트 삭제 (주인만). 게시한 작품은 남습니다. */
     @DeleteMapping("/{projectId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long projectId) {

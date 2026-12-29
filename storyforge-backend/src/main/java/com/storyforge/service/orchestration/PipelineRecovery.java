@@ -20,6 +20,7 @@ import static com.storyforge.domain.project.ProjectStatus.*;
 /**
  * 생성 도중 서버가 종료되면 프로젝트가 CHAPTER_GENERATING에 남습니다.
  * AI 응답 제한(180초)보다 오래 갱신되지 않은 행만 되돌립니다. 다른 서버에서 진행 중인 생성은 유지합니다.
+ * 연결: 서버 시작 때와 1분마다 실행 → ProjectRepository.findByStatus → PipelineStateMachine으로 복귀
  */
 @Component
 public class PipelineRecovery implements ApplicationRunner {
@@ -36,6 +37,7 @@ public class PipelineRecovery implements ApplicationRunner {
         this.stateMachine = stateMachine;
     }
 
+    /** 서버가 다시 뜬 직후 한 번 실행합니다. */
     @Override
     @Transactional
     public void run(ApplicationArguments args) {

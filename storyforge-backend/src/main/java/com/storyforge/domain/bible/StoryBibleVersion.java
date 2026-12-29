@@ -6,7 +6,10 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
-/** Story Bible 버전 이력 (기획서 §6.1) */
+/**
+ * Story Bible 버전 이력 (기획서 §6.1)
+ * 저장: BibleService.replace, 조회: BibleService.versions. 내용은 JSON 스냅샷이라 이후 수정의 영향을 받지 않습니다.
+ */
 @Entity
 @Table(name = "story_bible_version")
 public class StoryBibleVersion {

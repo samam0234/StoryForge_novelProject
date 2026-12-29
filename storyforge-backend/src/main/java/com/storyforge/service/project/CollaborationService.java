@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 /**
  * 함께 창작. 초대는 주인만, 원고와 작업 커밋은 수락한 사람만 봅니다.
  * 상태 머신은 건드리지 않습니다.
+ * 연결: CollaborationController → 이 클래스 → ProjectCollaborator, WorkCommit. 초대와 수락은 NotificationService로 알립니다.
  */
 @Service
 @Transactional(readOnly = true)
@@ -56,6 +57,7 @@ public class CollaborationService {
         this.activity = activity;
     }
 
+    /** 초대 대기자를 포함한 참여자 목록 */
     public List<CollaboratorView> listMembers(Long projectId) {
         Project project = projects.load(projectId);
         List<ProjectCollaborator> rows = members.findByProjectIdOrderByCreatedAtAsc(projectId);
@@ -63,6 +65,7 @@ public class CollaborationService {
         return rows.stream().map(m -> view(m, project.getTitle(), people.get(m.getUserId()))).toList();
     }
 
+    /** 이메일로 가입자를 찾아 초대합니다. 중복 초대와 나를 차단한 사용자는 거절합니다. */
     @Transactional
     public CollaboratorView invite(Long projectId, Long ownerId, String email) {
         Project project = projects.load(projectId);
@@ -86,6 +89,7 @@ public class CollaborationService {
         return view(row, project.getTitle(), invitee);
     }
 
+    /** 초대를 취소하거나 참여자를 내보냅니다 (주인만). */
     @Transactional
     public void remove(Long projectId, Long ownerId, Long userId) {
         Project project = projects.load(projectId);
@@ -97,6 +101,7 @@ public class CollaborationService {
         members.delete(row);
     }
 
+    /** 내가 받은 초대 (이미 수락한 것 포함) */
     public List<CollaboratorView> myInvitations(Long userId) {
         List<ProjectCollaborator> rows = members.findByUserIdOrderByCreatedAtDesc(userId);
         Map<Long, Project> byId = rows.stream().map(item -> item.getProjectId()).distinct()
@@ -107,6 +112,7 @@ public class CollaborationService {
         return rows.stream().map(row -> view(row, byId.get(row.getProjectId()).getTitle(), me)).toList();
     }
 
+    /** 수락하면 ProjectAccess.canRead를 통과해 원고를 볼 수 있습니다. */
     @Transactional
     public CollaboratorView accept(Long invitationId, Long userId) {
         ProjectCollaborator row = members.findById(Objects.requireNonNull(invitationId))
@@ -125,6 +131,7 @@ public class CollaborationService {
         return view(row, project.getTitle(), me);
     }
 
+    /** 대기 중인 초대만 거절할 수 있습니다. */
     @Transactional
     public void decline(Long invitationId, Long userId) {
         ProjectCollaborator row = members.findById(Objects.requireNonNull(invitationId))
@@ -135,6 +142,7 @@ public class CollaborationService {
         members.delete(row);
     }
 
+    /** 작업 커밋 목록 (최신순) */
     public List<CommitView> listCommits(Long projectId) {
         projects.load(projectId);
         List<WorkCommit> rows = commits.findByProjectIdOrderByCreatedAtDesc(projectId);
@@ -142,6 +150,7 @@ public class CollaborationService {
         return rows.stream().map(c -> commitView(c, people.get(c.getAuthorId()))).toList();
     }
 
+    /** 작업 커밋 한 건 */
     public CommitView getCommit(Long projectId, Long commitId) {
         projects.load(projectId);
         WorkCommit row = commits.findByIdAndProjectId(commitId, projectId)
@@ -149,6 +158,7 @@ public class CollaborationService {
         return commitView(row, users.findById(row.getAuthorId()).orElse(null));
     }
 
+    /** 메시지와 인용 구간을 직전 커밋에 이어 저장하고, 작성자의 활동으로 기록합니다. */
     @Transactional
     public CommitView commit(Long projectId, Long authorId, CommitRequest request) {
         Project project = projects.load(projectId);
@@ -179,6 +189,7 @@ public class CollaborationService {
         return commitView(saved, users.findById(Objects.requireNonNull(authorId)).orElse(null));
     }
 
+    /** 목록에 나온 사용자를 한 번에 조회합니다. */
     private Map<Long, AppUser> loadUsers(List<Long> ids) {
         if (ids.isEmpty()) {
             return Map.of();

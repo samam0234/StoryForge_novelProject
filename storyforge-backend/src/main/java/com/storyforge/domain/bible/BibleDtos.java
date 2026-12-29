@@ -8,11 +8,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+/** Story Bible API의 요청·응답과 저장용 스냅샷. 사용: BibleController, BibleService, PipelineOrchestrator, 게시본(Work.bibleSnapshot) */
 public final class BibleDtos {
 
     private BibleDtos() {
     }
 
+    /** 화면과 주고받는 인물 한 명 */
     public record CharacterDto(
             Long id,
             @NotBlank @Size(max = 100) String name,
@@ -29,6 +31,7 @@ public final class BibleDtos {
         }
     }
 
+    /** 현재 Bible 조회·수정·생성의 공통 응답 */
     public record BibleResponse(
             Long projectId, String worldSetting, String theme, String tone,
             int version, Instant updatedAt, List<CharacterDto> characters) {
@@ -51,9 +54,11 @@ public final class BibleDtos {
         }
     }
 
+    /** 스냅샷에 담는 인물. 진행 중 상태(currentState)는 넣지 않습니다. */
     public record CharacterSnapshot(String name, String description, String personality, String relationships) {
     }
 
+    /** 버전 이력 한 건 */
     public record BibleVersionResponse(int version, Instant createdAt, BibleSnapshot snapshot) {
     }
 

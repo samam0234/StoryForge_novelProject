@@ -1,3 +1,5 @@
+# POST /internal/package/continuity: 패키지에 묶인 작품 사이의 설정 충돌 검사
+# 연결: PackageController → PackageContinuityService → AiServiceClient.checkPackage → 이 파일 → services/package_continuity.py
 from fastapi import APIRouter, Depends
 
 from app.api.dependencies import get_tasks

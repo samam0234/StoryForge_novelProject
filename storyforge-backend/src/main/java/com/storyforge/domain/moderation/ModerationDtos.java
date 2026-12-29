@@ -6,11 +6,13 @@ import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 
+/** 신고·처리 API의 요청·응답. 사용: ModerationController, ModerationService, ConsoleService */
 public final class ModerationDtos {
 
     private ModerationDtos() {
     }
 
+    /** 관리자 조치: 숨김, 복원, 기각, 계정 정지, 정지 해제 */
     public enum Action { HIDE, RESTORE, DISMISS, SUSPEND, UNSUSPEND }
 
     public record ReportRequest(@NotNull ContentReport.TargetType targetType, @NotNull Long targetId,
@@ -25,6 +27,7 @@ public final class ModerationDtos {
                              boolean authorSuspended, boolean exists) {
     }
 
+    /** 관리자 신고 목록 한 줄. openReports는 같은 대상의 대기 신고 수입니다. */
     public record ReportView(Long id, ContentReport.TargetType targetType, Long targetId, ContentReport.Reason reason,
                              String detail, ContentReport.Status status, UserSummary reporter, long openReports,
                              TargetView target, String resolutionNote, Instant createdAt, Instant resolvedAt) {

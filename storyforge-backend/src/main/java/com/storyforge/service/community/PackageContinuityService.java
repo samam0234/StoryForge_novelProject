@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
 /**
  * 패키지 전체 Continuity 검사: 묶인 작품끼리 인물, 세계 규칙, 연표가 어긋나는지 FastAPI에 맡깁니다.
  * 다른 작가가 설정을 공개하지 않은 작품(Clone 불가)은 보내지 않고 건너뜁니다. AI 호출은 트랜잭션 밖에서 합니다.
+ * 연결: PackageController → 이 클래스 → AiServiceClient.checkPackage → FastAPI /internal/package/continuity → package_report 테이블
  */
 @Service
 public class PackageContinuityService {
@@ -50,9 +51,11 @@ public class PackageContinuityService {
         this.tx = tx;
     }
 
+    /** AI에 보낼 요청과 건너뛴 작품 제목 */
     private record Prepared(PackageContinuityRequest request, List<String> skipped) {
     }
 
+    /** 요청 준비(트랜잭션) → AI 검사 → 결과 저장(트랜잭션) */
     public PackageReportView run(Long packageId, Long userId) {
         Prepared prepared = Objects.requireNonNull(tx.execute(s -> prepare(packageId, userId)));
         PackageContinuityResult result = ai.checkPackage(prepared.request());
@@ -69,6 +72,7 @@ public class PackageContinuityService {
         });
     }
 
+    /** 승인된 작품의 설정·챕터 요약·관계선을 모읍니다. 두 작품 이상이어야 합니다. */
     private Prepared prepare(Long packageId, Long userId) {
         Work pkg = owned(packageId, userId);
         List<PackageItem> approved = items.findWithMembers(packageId).stream()
@@ -102,6 +106,7 @@ public class PackageContinuityService {
         return new Prepared(new PackageContinuityRequest(pkg.getTitle(), pkg.getWorldNote(), infos, linkInfos), skipped);
     }
 
+    /** 패키지 주인만 검사할 수 있습니다. 아니면 404입니다. */
     private Work owned(Long packageId, Long userId) {
         return works.findWithAuthor(Objects.requireNonNull(packageId))
                 .filter(w -> w.getKind() == Work.Kind.PACKAGE && w.getAuthor().getId().equals(userId))

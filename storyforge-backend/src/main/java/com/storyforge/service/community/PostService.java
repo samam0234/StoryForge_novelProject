@@ -19,7 +19,10 @@ import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
 
-/** 창작 라운지 게시글 */
+/**
+ * 창작 라운지 게시글
+ * 연결: PostController → 이 클래스 → PostRepository. 추천과 댓글은 EngagementService가 맡습니다.
+ */
 @Service
 @Transactional(readOnly = true)
 public class PostService {
@@ -41,6 +44,7 @@ public class PostService {
         this.jdbc = jdbc;
     }
 
+    /** 분류·검색어 목록. 분류가 없으면 전체를 봅니다. */
     public PageResponse<PostCard> list(Post.Category category, String q, int page, int size, Long viewerId) {
         Set<Post.Category> categories = category == null ? EnumSet.allOf(Post.Category.class) : EnumSet.of(category);
         Page<Post> result = posts.search(categories, WorkService.likePattern(q), viewerId == null ? -1L : viewerId,
@@ -57,6 +61,7 @@ public class PostService {
                 result.getNumber(), result.getSize());
     }
 
+    /** 숨김 여부와 관계없이 읽습니다. 없으면 404입니다. */
     public Post load(Long postId) {
         return posts.findWithAuthor(Objects.requireNonNull(postId))
                 .orElseThrow(() -> new NotFoundException("게시글을 찾을 수 없습니다: " + postId));
@@ -71,6 +76,7 @@ public class PostService {
         return post;
     }
 
+    /** 상세 조회. 다른 사람이 볼 때만 조회 수를 올립니다. */
     @Transactional
     public PostDetail detail(Long postId, Long viewerId) {
         Post post = loadVisible(postId, viewerId);
@@ -83,6 +89,7 @@ public class PostService {
         return new PostDetail(PostCard.from(post), post.getContent(), owned, liked, post.isHidden(), post.getUpdatedAt());
     }
 
+    /** 약관 동의와 금지 표현을 확인하고 저장한 뒤 활동을 남깁니다. */
     @Transactional
     public PostCard create(PostRequest request, Long userId) {
         policy.requireTerms(userId);
@@ -94,6 +101,7 @@ public class PostService {
         return PostCard.from(post);
     }
 
+    /** 작성자만 수정합니다. */
     @Transactional
     public PostCard update(Long postId, PostRequest request, Long userId) {
         contentPolicy.check(request.title(), request.content());
@@ -102,11 +110,13 @@ public class PostService {
         return PostCard.from(post);
     }
 
+    /** 작성자만 삭제합니다. */
     @Transactional
     public void delete(Long postId, Long userId) {
         posts.delete(Objects.requireNonNull(loadOwned(postId, userId)));
     }
 
+    /** 작성자가 아니면 404입니다. */
     private Post loadOwned(Long postId, Long userId) {
         Post post = load(postId);
         if (!post.getAuthor().getId().equals(userId)) {

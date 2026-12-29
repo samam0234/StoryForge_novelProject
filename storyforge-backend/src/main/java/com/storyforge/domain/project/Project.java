@@ -4,6 +4,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
+/**
+ * 창작 작업의 중심 엔티티. 상태(status)와 소유자, 생성 설정을 담습니다.
+ * 연결: StoryBible·Outline 1:1, Chapter 1:N, 공동 창작자는 ProjectCollaborator, 게시본은 Work.projectId
+ */
 @Entity
 @Table(name = "project")
 public class Project {
@@ -20,6 +24,7 @@ public class Project {
 
     private String genre;
 
+    /** Bible을 생성할 때 쓴 사용자 프롬프트. 이후 생성 요청에도 함께 보냅니다. */
     @Column(columnDefinition = "text")
     private String creativeBrief;
 
@@ -119,6 +124,7 @@ public class Project {
         touch();
     }
 
+    /** 수정 시각 갱신. 목록 정렬과 PipelineRecovery의 중단 판단에 씁니다. */
     public void touch() {
         this.updatedAt = Instant.now();
     }

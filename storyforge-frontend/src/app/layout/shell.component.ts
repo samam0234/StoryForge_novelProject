@@ -17,6 +17,7 @@ import { ThemeService } from './theme.service';
 /**
  * 헤더 + 사이드 내비게이션 + 본문 (기획서 §9.5 대시보드 목업). 게시판은 로그인 없이 볼 수 있습니다.
  * 메인 페이지와 로그인 화면에서는 사이드 내비게이션을 접고 상단 메뉴를 씁니다.
+ * 연결: App → 이 컴포넌트 → router-outlet(각 화면), GuideChatComponent, NotificationBellComponent
  */
 @Component({
   selector: 'sf-shell',
@@ -281,6 +282,7 @@ export class ShellComponent {
   protected readonly theme = inject(ThemeService);
   protected readonly auth = inject(AuthService);
 
+  // 메뉴 항목. 주소는 app.routes.ts와 맞춥니다.
   protected readonly boards = [
     { link: '/board/long', label: '롱품', icon: 'menu_book' },
     { link: '/board/short', label: '숏품', icon: 'article' },
@@ -289,6 +291,7 @@ export class ShellComponent {
     { link: '/issues', label: '이슈', icon: 'local_fire_department' },
   ];
 
+  // 폭 900px 이하에서는 사이드 메뉴를 접어 두고 버튼으로 엽니다.
   protected readonly narrow = toSignal(
     inject(BreakpointObserver)
       .observe('(max-width: 900px)')
@@ -314,6 +317,7 @@ export class ShellComponent {
     if (this.auth.token()) this.auth.refreshUser().subscribe({ error: () => undefined });
   }
 
+  /** 좁은 화면에서 메뉴를 고르면 사이드 메뉴를 닫습니다. */
   protected closeIfNarrow(): void {
     if (this.narrow()) this.navOpen.set(false);
   }

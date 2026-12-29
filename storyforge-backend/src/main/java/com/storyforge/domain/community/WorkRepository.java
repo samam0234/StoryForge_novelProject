@@ -13,8 +13,13 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * 게시 작품 저장소. 추천·Clone·공유·조회 수는 동시 요청에도 정확하도록 DB에서 바로 더합니다.
+ * 사용: service/community 전체, ModerationService, ProjectService(게시 여부)
+ */
 public interface WorkRepository extends JpaRepository<Work, Long> {
 
+    /** 게시판 검색. 공개 작품만 보이고 숨긴 작품과 차단한 작가는 뺍니다. */
     @Query(value = """
             select w from Work w join fetch w.author
             where w.visibility = com.storyforge.domain.community.Work$Visibility.PUBLIC
@@ -46,6 +51,7 @@ public interface WorkRepository extends JpaRepository<Work, Long> {
     @EntityGraph(attributePaths = "author")
     List<Work> findByAuthorIdAndVisibilityAndHiddenAtIsNullOrderByPublishedAtDesc(Long authorId, Work.Visibility visibility);
 
+    /** 작가까지 함께 읽습니다. 권한 확인과 카드 변환에 씁니다. */
     @EntityGraph(attributePaths = "author")
     @Query("select w from Work w where w.id = :id")
     Optional<Work> findWithAuthor(@Param("id") Long id);
@@ -54,9 +60,11 @@ public interface WorkRepository extends JpaRepository<Work, Long> {
     @Query("select w from Work w where w.id in :ids")
     List<Work> findAllWithAuthor(@Param("ids") Collection<Long> ids);
 
+    /** 여러 작품의 파생작을 한 번에 조회합니다 (Clone 네트워크). */
     @EntityGraph(attributePaths = "author")
     List<Work> findByParentWorkIdIn(Collection<Long> parentIds);
 
+    /** 이 프로젝트로 게시한 작품 (프로젝트당 하나) */
     Optional<Work> findByProjectId(Long projectId);
 
     @Query("select w.id from Work w where w.projectId = :projectId")
@@ -65,9 +73,11 @@ public interface WorkRepository extends JpaRepository<Work, Long> {
     @EntityGraph(attributePaths = "author")
     List<Work> findTop12ByVisibilityAndHiddenAtIsNullOrderByPublishedAtDesc(Work.Visibility visibility);
 
+    /** 작가가 받은 추천 합계 (프로필·업적) */
     @Query("select coalesce(sum(w.likeCount), 0) from Work w where w.author.id = :authorId")
     long sumLikes(@Param("authorId") Long authorId);
 
+    /** 작가의 작품이 Clone된 횟수 합계 (프로필·업적) */
     @Query("select coalesce(sum(w.cloneCount), 0) from Work w where w.author.id = :authorId")
     long sumClones(@Param("authorId") Long authorId);
 

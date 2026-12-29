@@ -20,12 +20,17 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 
+/**
+ * JWT 서명 키, 발급기, 검증기와 비밀번호 해시기 설정.
+ * 연결: 발급은 TokenService, 검증은 SecurityConfig의 리소스 서버, 비밀번호는 AuthService·ProfileService·AccountMailService
+ */
 @Configuration
 public class JwtConfig {
 
     private static final Logger log = LoggerFactory.getLogger(JwtConfig.class);
     private static final int MIN_SECRET_BYTES = 32;
 
+    /** 발급기와 검증기가 함께 쓰는 HS256 키 */
     @Bean
     SecretKey jwtSecretKey(JwtProperties properties, Environment environment) {
         boolean production = environment.acceptsProfiles(Profiles.of("prod"));
@@ -50,11 +55,16 @@ public class JwtConfig {
         return key;
     }
 
+    /** 액세스 토큰 발급기 → TokenService.issue */
     @Bean
     JwtEncoder jwtEncoder(SecretKey jwtSecretKey) {
         return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSecretKey));
     }
 
+    /**
+     * 요청마다 서명·만료·발급자를 확인하고, 토큰의 cv(자격 증명 버전)를 DB와 비교합니다.
+     * 비밀번호를 바꾸면 버전이 올라가므로 이전 토큰은 바로 거부됩니다 (AppUser.changePassword).
+     */
     @Bean
     JwtDecoder jwtDecoder(SecretKey jwtSecretKey, com.storyforge.domain.user.AppUserRepository users) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSecretKey).macAlgorithm(MacAlgorithm.HS256).build();
@@ -75,6 +85,7 @@ public class JwtConfig {
         return decoder;
     }
 
+    /** 비밀번호 BCrypt 해시. 72바이트를 넘는 입력은 각 서비스가 먼저 거절합니다. */
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

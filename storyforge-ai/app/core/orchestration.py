@@ -1,4 +1,5 @@
 """모델 공급자 선택과 프로세스 단위 클라이언트의 시작·예열·종료를 관리합니다."""
+# 연결: app/orchestration.lifespan → llm_runtime, api/dependencies.get_tasks → get_llm → MockLLM 또는 RoutingLLM
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from functools import lru_cache
@@ -24,6 +25,8 @@ class RoutingLLM:
         self._claude: AnthropicLLM | None = None
         self._settings = settings
 
+    # 프로젝트가 고른 모델이 claude-*이면 Claude, 아니면 Ollama입니다.
+    # 모델을 정하지 않은 요청은 LLM_PROVIDER가 anthropic일 때만 Claude로 갑니다. Claude 클라이언트는 처음 필요할 때 만듭니다.
     def _pick(self, model: str | None) -> OllamaLLM | AnthropicLLM:
         name = model or (self._settings.llm_model if self._settings.llm_provider == "anthropic" else "")
         if name.startswith("claude"):
@@ -51,6 +54,7 @@ class RoutingLLM:
             await self._claude._client.close()
 
 
+# 프로세스에 하나만 만들어 연결 풀과 추론 자리를 모든 요청이 공유합니다.
 @lru_cache
 def get_llm() -> LLMClient:
     settings = get_settings()
@@ -59,6 +63,7 @@ def get_llm() -> LLMClient:
     return RoutingLLM(settings)
 
 
+# 시작할 때 설정에 따라 예열하고, 끝날 때 연결을 닫고 캐시를 비웁니다. 예열에 실패해도 서버는 뜹니다.
 @asynccontextmanager
 async def llm_runtime():
     llm = get_llm()
@@ -78,6 +83,7 @@ async def llm_runtime():
             get_llm.cache_clear()
 
 
+# /health 응답
 def runtime_status() -> dict[str, str]:
     settings = get_settings()
     model = settings.ollama_model if settings.llm_provider == "ollama" else settings.llm_model

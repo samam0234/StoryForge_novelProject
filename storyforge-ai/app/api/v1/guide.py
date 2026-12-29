@@ -1,3 +1,6 @@
+# POST /internal/guide/chat: AI 가이드챗 답변
+# 연결: GuideController → GuideService → AiServiceClient.guideChat → 이 파일 → services/guide_assistant.py
+# 웹소켓으로 온 가이드챗은 live.py가 받아 같은 서비스를 부릅니다.
 from fastapi import APIRouter, Depends
 
 from app.api.dependencies import get_tasks

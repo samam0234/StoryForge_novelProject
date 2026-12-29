@@ -3,6 +3,7 @@ import { Component } from '@angular/core';
 /**
  * 메인 첫 화면의 작은 애니메이션. 한 줄 아이디어가 설정집, 줄거리, 본문을 거쳐
  * 연속성 확인까지 이어지는 순서를 보여 줍니다. 장식이며 실제 생성 결과가 아닙니다.
+ * 연결: HomePage의 첫 화면. 서버를 호출하지 않습니다.
  */
 @Component({
   selector: 'sf-idea-flow',

@@ -22,6 +22,8 @@ import java.util.List;
 
 /**
  * 프론트 웹소켓을 로그인 사용자 세션으로 받고, 가이드와 장면 개척만 AI 웹소켓으로 넘깁니다.
+ * 연결: 프론트 live-channel.service.ts → /api/v1/ws(LiveSocketConfig) → 이 클래스 → AiLiveClient → FastAPI /internal/ws
+ * op 종류: ping(연결 확인), guide(GuideService), scout(StoryScoutService)
  */
 @Component
 public class LiveSessionHandler extends TextWebSocketHandler {
@@ -38,6 +40,7 @@ public class LiveSessionHandler extends TextWebSocketHandler {
         this.live = live;
     }
 
+    /** 로그인을 확인하고 AI 소켓을 하나 엽니다. AI가 꺼져 있어도 브라우저 연결은 유지합니다. */
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         if (!(session.getAttributes().get("userId") instanceof Long)) {
@@ -51,6 +54,7 @@ public class LiveSessionHandler extends TextWebSocketHandler {
         }
     }
 
+    /** 브라우저가 나가면 짝이 되는 AI 소켓도 닫습니다. */
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         if (session.getAttributes().get("ai") instanceof AiLiveClient.Session ai) {
@@ -58,6 +62,7 @@ public class LiveSessionHandler extends TextWebSocketHandler {
         }
     }
 
+    /** 메시지를 검사하고 op에 따라 나눕니다. 오류는 연결을 끊지 않고 error 메시지로 답합니다. */
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
         if (!(session.getAttributes().get("userId") instanceof Long userId)) {
@@ -95,6 +100,7 @@ public class LiveSessionHandler extends TextWebSocketHandler {
         }
     }
 
+    /** 사용자 상황을 붙여 AI에 묻고, 답변의 이동 주소를 GuideService.decorate로 걸러 돌려줍니다. */
     private String guide(AiLiveClient.Session ai, Long userId, String id, String message) throws Exception {
         String text = message == null ? "" : message.strip();
         if (text.isEmpty() || text.length() > 2000) {
@@ -121,6 +127,7 @@ public class LiveSessionHandler extends TextWebSocketHandler {
         return response.toString();
     }
 
+    /** 연결할 때 저장한 AI 소켓을 꺼냅니다. 없으면 AI 연결 실패로 답합니다. */
     private AiLiveClient.Session ai(WebSocketSession session) {
         if (session.getAttributes().get("ai") instanceof AiLiveClient.Session value) {
             return value;
@@ -128,6 +135,7 @@ public class LiveSessionHandler extends TextWebSocketHandler {
         throw new AiServiceException("AI 실시간 연결에 실패했습니다.", null);
     }
 
+    /** 프론트가 요청과 짝지을 수 있게 id를 담은 오류 메시지 */
     private String error(String id, String message) throws Exception {
         ObjectNode node = json.createObjectNode();
         node.put("op", "error");

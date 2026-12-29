@@ -9,6 +9,7 @@ import { AuthService } from '../../core/auth/auth.service';
 /**
  * 이용약관. 문구는 법률 검토 전 초안입니다. 문구를 고치면 백엔드 TERMS_VERSION과 아래 시행일을 함께 올립니다.
  * 설계 배경은 docs/plan/moderation.md
+ * 연결: /terms → 이 화면 → CommunityApi.acceptTerms → UserController. 동의 결과는 AuthService 세션에 반영합니다.
  */
 @Component({
   selector: 'sf-terms-page',

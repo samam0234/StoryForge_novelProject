@@ -32,6 +32,8 @@ import java.util.stream.Collectors;
 /**
  * 작업 기록 저장과 조회. 작업 그래프(수동·에이전트)와 활동 잔디가 같은 기록을 씁니다.
  * docs/plan/community.md "작업 그래프"
+ * 기록: PipelineOrchestrator, ChapterService와 커뮤니티 서비스들이 record*를 부릅니다. 저장할 때마다 업적 재계산 신호를 보냅니다.
+ * 조회: UserController(잔디·내역), WorkController·ProjectCommunityController(작업 그래프)
  */
 @Service
 @Transactional(readOnly = true)
@@ -80,11 +82,13 @@ public class ActivityService {
         return save(new ActivityEvent(userId, project.getId(), work, null, type, summary, changedChars));
     }
 
+    /** 게시 작품과 관련된 활동 (게시·Clone·공유·댓글 등) */
     @Transactional
     public ActivityEvent recordWork(Long userId, Long projectId, Work work, ActivityType type, String summary, int changedChars) {
         return save(new ActivityEvent(userId, projectId, work, null, type, summary, changedChars));
     }
 
+    /** 라운지 게시글과 관련된 활동 */
     @Transactional
     public void recordPost(Long userId, Post post, ActivityType type, String summary) {
         save(new ActivityEvent(userId, null, null, post, type, summary, 0));
@@ -95,6 +99,7 @@ public class ActivityService {
         publisher.publishEvent(new ActivityRecorded(userId));
     }
 
+    /** 기록하고 AchievementService에 신호를 보냅니다. */
     private ActivityEvent save(ActivityEvent event) {
         ActivityEvent saved = events.save(event);
         publisher.publishEvent(new ActivityRecorded(saved.getUserId()));
@@ -115,6 +120,7 @@ public class ActivityService {
         reviews.save(new ActivityReview(event.getId(), left, right));
     }
 
+    /** 작업 한 건의 앞뒤 본문. 다른 프로젝트의 기록이면 404입니다. */
     public ReviewView review(Long projectId, Long eventId) {
         ActivityEvent event = events.findById(Objects.requireNonNull(eventId))
                 .orElseThrow(() -> new NotFoundException("작업 기록을 찾을 수 없습니다."));
@@ -127,6 +133,7 @@ public class ActivityService {
                 review == null ? null : review.getAfterText());
     }
 
+    /** 비교용 본문은 8,000자까지만 저장합니다. */
     private static String clip(String text) {
         if (text == null || text.isBlank()) {
             return null;
@@ -135,16 +142,19 @@ public class ActivityService {
         return trimmed.length() <= 8000 ? trimmed : trimmed.substring(0, 8000);
     }
 
+    /** 프로젝트 작업 그래프 (참여자용) */
     public WorkGraph projectGraph(Long projectId) {
         return graph(events.findTop2000ByProjectIdAndTypeInOrderByCreatedAtDesc(projectId, AUTHORING),
                 events.totalsByProject(projectId, AUTHORING));
     }
 
+    /** 게시 작품의 작업 그래프 (공개) */
     public WorkGraph workGraph(Long workId) {
         return graph(events.findTop2000ByWorkIdAndTypeInOrderByCreatedAtDesc(workId, AUTHORING),
                 events.totalsByWork(workId, AUTHORING));
     }
 
+    /** 기록을 날짜별로 묶어 수동·에이전트 막대를 만듭니다. */
     private WorkGraph graph(List<ActivityEvent> list, List<ActivityEventRepository.ActorTotal> totals) {
         ActorShare manual = share(totals, ActivityType.Actor.MANUAL);
         ActorShare agent = share(totals, ActivityType.Actor.AGENT);
@@ -169,6 +179,7 @@ public class ActivityService {
         return new WorkGraph(manual, agent, days, list.stream().map(e -> entry(e, false, Map.of())).toList());
     }
 
+    /** 합계 목록에서 한쪽 값을 꺼냅니다. 기록이 없으면 0입니다. */
     private static ActorShare share(List<ActivityEventRepository.ActorTotal> totals, ActivityType.Actor actor) {
         return totals.stream().filter(t -> t.getActor() == actor).findFirst()
                 .map(t -> new ActorShare(t.getEvents(), t.getChars()))
@@ -188,6 +199,7 @@ public class ActivityService {
         return new Contributions(from.toString(), today.toString(), total, streaks.current(), streaks.longest(), days);
     }
 
+    /** 하루 활동 수를 잔디 색 단계(0~4)로 바꿉니다. */
     static int level(long count) {
         if (count == 0) {
             return 0;
@@ -204,6 +216,7 @@ public class ActivityService {
     public record Streaks(int current, int longest, int activeDays) {
     }
 
+    /** 연속 활동일. 오늘 활동이 없어도 어제까지 이어졌으면 현재 기록으로 봅니다. */
     public Streaks streaks(Long userId) {
         List<LocalDate> days = events.allDays(userId, zone.getId()).stream().map(d -> LocalDate.parse(d.getDay())).toList();
         int longest = 0;
@@ -219,7 +232,10 @@ public class ActivityService {
         return new Streaks(alive ? run : 0, longest, days.size());
     }
 
-    /** 활동 내역. date(yyyy-MM-dd)를 주면 그날만 봅니다. */
+    /**
+     * 활동 내역. date(yyyy-MM-dd)를 주면 그날만 봅니다.
+     * self는 본인이 보는지 여부이며, 본인일 때만 프로젝트 정보를 붙입니다.
+     */
     public PageResponse<ActivityEntry> feed(Long userId, boolean self, String date, int page, int size) {
         Instant from = Instant.EPOCH;
         Instant to = Instant.now().plusSeconds(60);
@@ -243,6 +259,7 @@ public class ActivityService {
                 result.getTotalElements(), page, size);
     }
 
+    /** 볼 수 없는 작품과 프로젝트의 정보를 가리고 응답으로 바꿉니다. */
     private ActivityEntry entry(ActivityEvent e, boolean self, Map<Long, Project> owned) {
         Work w = e.getWork();
         Post p = e.getPost();
@@ -254,6 +271,7 @@ public class ActivityService {
                 project == null ? null : project.getId(), project == null ? null : project.getTitle());
     }
 
+    /** 설정한 시간대(COMMUNITY_ZONE)의 날짜 */
     private String day(Instant at) {
         return at.atZone(zone).toLocalDate().toString();
     }
@@ -278,7 +296,10 @@ public class ActivityService {
         return text == null ? 0 : text.length();
     }
 
-    /** 게시 전 기록을 작품에 잇습니다. */
+    /**
+     * 게시 전 기록을 작품에 잇습니다.
+     * 호출: WorkService.publish
+     */
     @Transactional
     public void attach(Long projectId, Long workId) {
         events.attachToWork(projectId, workId);
